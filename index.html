@@ -1445,6 +1445,7 @@ nav li a.on{color:var(--p);font-weight:700}
 <h3>Raccourcis</h3>
 <ul>
  <li><b>Dossier d'un employé :</b> <span class="m">🤖 Remplir à partir des documents</span> dans le dossier.</li>
+ <li><b>Bulletins de paie :</b> dans la version Windows, une copie PDF de chaque bulletin émis est enregistrée dans <b>Documents › TENKALA › Bulletins › mois</b>. Dans <span class="m">Paie › Historique</span> : <span class="m">📁 Ouvrir le dossier des bulletins PDF</span> et <span class="m">📄 Archiver en PDF les bulletins affichés</span> (pour les bulletins plus anciens).</li>
  <li><b>Nouvelle candidature :</b> <span class="m">Personnel › Recrutement › 🤖 Remplir à partir des documents</span> (lettre, CV, CNI, diplômes ; les pièces reçues sont cochées).</li>
  <li><b>Facture fournisseur :</b> <span class="m">Pharmacie › Stock › 🤖 Facture fournisseur</span>.</li>
 </ul>
@@ -5047,8 +5048,9 @@ nav{position:sticky;top:0;z-index:5}
     <div class="grille" style="margin-bottom:10px">
       <label>Filtrer par mois<input type="month" id="h_mois" onchange="afficherHistorique()"></label>
     </div>
+    <div class="actions" style="justify-content:flex-start;margin-bottom:8px"><button class="btn sec petit" onclick="ouvrirArchiveBulletins()">📁 Ouvrir le dossier des bulletins PDF</button><button class="btn sec petit" onclick="archiverTousBulletins()">📄 Archiver en PDF les bulletins affichés</button></div>
     <div id="listeHistorique"></div>
-    <p class="note">Un bulletin réimprimé est identique à celui émis (les montants sont figés au moment de l'impression).</p>
+    <p class="note">Un bulletin réimprimé est identique à celui émis (les montants sont figés au moment de l'impression). Dans la version Windows, une copie PDF de chaque bulletin émis est enregistrée automatiquement dans <b>Documents › TENKALA › Bulletins › mois</b> (✔ PDF dans la liste).</p>
   </div>
 </section>
 
@@ -5721,6 +5723,7 @@ function imprimerBulletin() {
   if (deja && !confirmer(`Un bulletin existe déjà pour ${nomComplet(b.employe)} en ${MOIS[pd(b.mois + "-01").m - 1]}. En émettre un autre ?`)) return;
   D.bulletins.push(b); sauver(); afficherHistorique();
   imprimer(feuilleBulletin(b), "landscape", true);
+  archiverBulletin(b, false);
 }
 function allerBulletin(id) { montrer("bulletin"); $("b_employe").value = id; chargerEmployeBulletin(); }
 
@@ -5731,9 +5734,36 @@ function afficherHistorique() {
   if (!l.length) { $("listeHistorique").innerHTML = '<p class="vide">Aucun bulletin émis' + (f ? " pour ce mois" : "") + ".</p>"; return; }
   const tot = l.reduce((s, b) => s + (b.type === 1 ? b.res.net : b.res.E), 0);
   $("listeHistorique").innerHTML = `<table class="liste"><thead><tr><th>Mois</th><th>Employé</th><th>Type</th><th>Brut</th><th>Net payé</th><th>Payé le</th><th></th></tr></thead><tbody>${
-    l.map(b => { const d = pd(b.mois + "-01"); return `<tr><td>${MOIS[d.m - 1]} ${d.y}</td><td>${esc(nomComplet(b.employe))}</td><td>Type ${b.type}</td><td>${fcfa(b.type === 1 ? b.res.brut : b.res.C)}</td><td><b>${fcfa(b.type === 1 ? b.res.net : b.res.E)}</b></td><td>${dateFr(b.date)}</td>
+    l.map(b => { const d = pd(b.mois + "-01"); return `<tr><td>${MOIS[d.m - 1]} ${d.y}</td><td>${esc(nomComplet(b.employe))}</td><td>Type ${b.type}</td><td>${fcfa(b.type === 1 ? b.res.brut : b.res.C)}</td><td><b>${fcfa(b.type === 1 ? b.res.net : b.res.E)}</b></td><td>${dateFr(b.date)}${b.pdf ? ' <span class="note" title="${esc(b.pdf)}">✔ PDF</span>' : ""}</td>
     <td style="white-space:nowrap"><button class="btn sec petit" onclick="reimprimer('${b.id}')">Réimprimer</button> <button class="btn danger petit" onclick="supprimerBulletin('${b.id}')">✕</button></td></tr>`; }).join("")}
     <tr><td colspan="4" style="text-align:right"><b>Total net</b></td><td><b>${fcfa(tot)}</b></td><td colspan="2"></td></tr></tbody></table>`;
+}
+/* ---------------- archive PDF (version Windows) : Documents\\TENKALA\\Bulletins\\AAAA-MM ---------------- */
+function bureau() { try { return parent.tenkalaDesktop || window.tenkalaDesktop || null; } catch (e) { return window.tenkalaDesktop || null; } }
+function htmlArchive(corps, orientation) {
+  const styles = [...document.querySelectorAll("style")].filter(x => x.id !== "stylePage").map(x => x.outerHTML).join("");
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">${styles}<style>@page{size:A4 ${orientation};margin:0}html,body{margin:0;padding:0;background:#fff}.feuille{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}.feuille:last-child{page-break-after:auto;break-after:auto}</style></head><body>${corps}</body></html>`;
+}
+function nomFichierBulletin(b) { return `${b.mois} - ${nomComplet(b.employe)}${b.numero ? " - N° " + b.numero : ""}`; }
+async function archiverBulletin(b, silencieux) {
+  const T = bureau(); if (!T || !T.archiverPDF || !b) return null;
+  let corps = feuilleBulletin(b); if (EMB && parent.persStamp) corps = parent.persStamp(corps);
+  const r = await T.archiverPDF({html: htmlArchive(corps, "landscape"), dossier: ["Bulletins", b.mois], nom: b.pdf ? b.pdf.split(/[\\/]/).pop().replace(/\.pdf$/i, "") : nomFichierBulletin(b), paysage: true, remplacer: !!b.pdf});
+  if (r && r.ok) { b.pdf = r.chemin; sauver(); if (!silencieux) info("Copie PDF enregistrée : " + r.chemin); afficherHistorique(); }
+  else if (!silencieux) info("⚠ Copie PDF non enregistrée : " + ((r && r.erreur) || "erreur inconnue"));
+  return r;
+}
+async function archiverTousBulletins() {
+  if (!bureau() || !bureau().archiverPDF) return info("L’archive PDF est disponible dans la version Windows de TENKALA CARE SOFTWARE.");
+  const f = $("h_mois").value, l = D.bulletins.filter(b => !f || b.mois === f);
+  if (!l.length) return info("Aucun bulletin à archiver.");
+  if (!confirmer(`Enregistrer une copie PDF de ${l.length} bulletin(s) dans Documents › TENKALA › Bulletins ? Les copies déjà présentes seront remplacées.`)) return;
+  let ok = 0; for (const b of l) { info(`Archivage… ${ok + 1} / ${l.length}`); const r = await archiverBulletin(b, true); if (r && r.ok) ok++; }
+  info(`${ok} bulletin(s) archivé(s) en PDF sur ${l.length}.`);
+}
+function ouvrirArchiveBulletins() {
+  const T = bureau(); if (!T || !T.ouvrirArchive) return info("L’archive PDF est disponible dans la version Windows de TENKALA CARE SOFTWARE.");
+  T.ouvrirArchive(["Bulletins", $("h_mois").value || ""]).then(r => { if (!r.ok) info("Impossible d’ouvrir le dossier : " + r.erreur); });
 }
 function reimprimer(id) { const b = D.bulletins.find(x => x.id === id); imprimer(feuilleBulletin(b), "landscape"); }
 function supprimerBulletin(id) { if (!confirmer("Supprimer ce bulletin de l'historique ?")) return; D.bulletins = D.bulletins.filter(x => x.id !== id); sauver(); afficherHistorique(); }

@@ -44,6 +44,37 @@ autoUpdater.on('update-downloaded', (info) => {
 });
 function verifier() { if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {}); }
 ipcMain.handle('tk-version', () => app.getVersion());
+/* ===== Archive PDF des documents (bulletins de paie…) dans Documents\TENKALA ===== */
+const fs = require('fs');
+const propre = t => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'document';
+const racineArchive = () => path.join(app.getPath('documents'), 'TENKALA');
+ipcMain.handle('tk-archiver-pdf', async (e, o) => {
+  let w = null, tmp = null;
+  try {
+    const sous = (Array.isArray(o.dossier) ? o.dossier : [o.dossier]).filter(Boolean).map(propre);
+    const dir = path.join(racineArchive(), ...sous);
+    fs.mkdirSync(dir, { recursive: true });
+    tmp = path.join(app.getPath('temp'), 'tenkala-pdf-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.html');
+    fs.writeFileSync(tmp, String(o.html || ''), 'utf8');
+    w = new BrowserWindow({ show: false, webPreferences: { offscreen: true, javascript: false } });
+    await w.loadFile(tmp);
+    const pdf = await w.webContents.printToPDF({ landscape: !!o.paysage, pageSize: 'A4', printBackground: true, margins: { marginType: 'none' } });
+    let base = propre(o.nom), f = path.join(dir, base + '.pdf');
+    if (!o.remplacer) for (let i = 2; fs.existsSync(f); i++) f = path.join(dir, base + ' (' + i + ').pdf');
+    fs.writeFileSync(f, pdf);
+    return { ok: true, chemin: f };
+  } catch (err) {
+    return { ok: false, erreur: String((err && err.message) || err) };
+  } finally {
+    if (w) w.destroy();
+    if (tmp) fs.promises.unlink(tmp).catch(() => {});
+  }
+});
+ipcMain.handle('tk-ouvrir-archive', async (e, sous) => {
+  const dir = path.join(racineArchive(), ...(Array.isArray(sous) ? sous : [sous]).filter(Boolean).map(propre));
+  fs.mkdirSync(dir, { recursive: true });
+  const r = await shell.openPath(dir); return r ? { ok: false, erreur: r } : { ok: true, chemin: dir };
+});
 ipcMain.handle('tk-maj', async () => {
   if (!app.isPackaged) return 'Mise à jour indisponible en mode développement.';
   try {
