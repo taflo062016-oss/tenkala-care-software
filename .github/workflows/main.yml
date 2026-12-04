@@ -2,7 +2,7 @@ name: Construire et publier TENKALA CARE SOFTWARE pour Windows
 on:
   push:
     branches: [ main ]
-    paths-ignore: [ 'referentiel/**', '*.txt', 'manifest.json', 'sw.js', '*.png' ]
+    paths-ignore: [ 'referentiel/**', '*.txt', 'manifest.json', 'sw.js', '*.png', 'version.json' ]
   workflow_dispatch:
 permissions:
   contents: write
