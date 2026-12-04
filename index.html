@@ -4542,29 +4542,35 @@ table.saisie input{width:100%}
 .t1 .pied i{font-size:5.5pt}
 
 /* type 2 */
-.t2{padding:10mm;padding-top:9mm;font-family:Calibri,Arial,sans-serif;font-size:8pt;position:relative;height:100%}
-.t2 h1{text-align:center;font-size:14pt;margin:0 0 2mm;font-family:Arial,sans-serif}
-.t2 .cadre{border:.7pt solid #000;width:100mm;margin:0 auto;padding:1mm 1.5mm;font-size:8.3pt;line-height:1.45}
-.t2 .ident{margin-top:4mm;border-top:.5pt solid #000}
-.t2 .ident div{display:flex;height:4.6mm;align-items:flex-end}
+.t2{padding:8mm 10mm 7mm;font-family:Calibri,Arial,sans-serif;font-size:9.5pt;position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+.t2 .entete2{display:flex;align-items:center;gap:3mm;margin-top:1mm}
+.t2 .entete2 img{width:16mm;flex:none}
+.t2 .entete2 .txt{flex:1;min-width:0;text-align:center;font-family:"Times New Roman",serif}
+.t2 .entete2 .nom{font-size:13pt}
+.t2 .entete2 .nomx .nl1{font-size:12pt!important}.t2 .entete2 .nomx .nl2{font-size:21pt!important}.t2 .entete2 .nomx .nl3{font-size:8.5pt!important;margin-top:0}
+.t2 .entete2 .adr{font-size:7.5pt;line-height:1.35;font-family:Calibri,Arial,sans-serif;margin-top:.8mm}
+.t2 .trait{border-top:.5pt solid #000;margin-top:2mm}
+.t2 h1{text-align:center;font-size:15pt;margin:3mm 0 2mm;font-family:Arial,sans-serif}
+.t2 .ident div{display:flex;height:5mm;align-items:flex-end}
 .t2 .ident span{width:46mm}
 .t2 .ident b{flex:1;padding-left:1mm;height:100%;display:flex;align-items:flex-end}
-.t2 .rows{margin-top:5mm}
-.t2 .r{display:flex;border:.3pt solid #999;height:4.6mm;align-items:center}
+.t2 .rows{margin-top:4mm}
+.t2 .r{display:flex;border:.3pt solid #999;height:5.1mm;align-items:center}
 .t2 .r .l{flex:1;padding-left:1mm;display:flex;justify-content:space-between;padding-right:4mm}
 .t2 .r .l em{font-style:normal;width:20mm;text-align:center}
-.t2 .r .v{width:28mm;border-left:.3pt solid #999;height:100%;display:flex;align-items:center;justify-content:flex-end;padding-right:1.5mm}
+.t2 .r .v{width:30mm;border-left:.3pt solid #999;height:100%;display:flex;align-items:center;justify-content:flex-end;padding-right:1.5mm}
 .t2 .r.g{background:#d9d9d9}
 .t2 .r.b{font-weight:bold}
-.t2 .w1{width:120mm}
+.t2 .w1{width:118mm}
 .t2 .w2{width:128.5mm}
-.t2 .w2 .v{width:28mm}
-.t2 .esp{height:4.6mm}
+.t2 .w2 .v{width:30mm}
+.t2 .esp{height:5.1mm}
 .t2 .esp2{height:1.5mm}
-.t2 .sous{margin:4mm 0 0 1mm;text-decoration:underline}
-.t2 .lettres{font-style:italic;font-size:7.5pt;margin-top:3mm}
-.t2 .fait{text-align:center;margin-top:5mm;font-size:8.5pt}
-.t2 .signs{display:flex;justify-content:space-between;margin-top:8mm;font-size:8.5pt;padding-right:8mm}
+.t2 .sous{margin:3.5mm 0 .5mm 1mm;text-decoration:underline}
+.t2 .lettres{font-style:italic;font-size:9pt;margin-top:3mm}
+.t2 .pied2{margin-top:auto;padding:4mm 0 13mm}
+.t2 .fait{text-align:center;font-size:10pt}
+.t2 .signs{display:flex;justify-content:space-between;margin-top:5mm;font-size:10pt;padding-right:6mm}
 
 /* certificat / attestation */
 .doc{padding:20mm 22mm;font-family:"Times New Roman",serif;position:relative;height:100%}
@@ -5009,7 +5015,7 @@ nav{position:sticky;top:0;z-index:5}
       <label>Avance / prêt reçu<input type="number" id="t2_avance" min="0" value="0" oninput="majApercu()"></label>
       <label>Mutuelle payée par l'employé<input type="number" id="t2_mutuelle" min="0" value="0" oninput="majApercu()"></label>
     </div>
-    <label class="ligne-check" style="margin-top:10px"><input type="checkbox" id="t2_logo" onchange="majApercu()"> Afficher le logo sur le bulletin</label>
+    <input type="checkbox" id="t2_logo" checked hidden>
   </div>
   <div class="carte">
     <h2>4. Aperçu et impression</h2>
@@ -5557,9 +5563,10 @@ function htmlT2(b, ex) {
   const loc = [c.localisation, c.aire ? "aire de santé " + deAire(c.aire) : "", c.district ? "district de " + c.district : ""].filter(Boolean).join(", ");
   const R = (lib, lettre, val, cls = "", w = "w1") => `<div class="r ${cls} ${w}"><div class="l"><span>${lib}</span><em>${lettre}</em></div><div class="v">${val}</div></div>`;
   const F = v => fcfa(v) + " FCFA";
-  return `<div class="demi">${b.t2.logo ? `<img src="${logo()}" style="position:absolute;left:10mm;top:9mm;width:16mm">` : ""}<div class="exemplaire">${ex}</div><div class="t2">
+  return `<div class="demi"><div class="exemplaire">${ex}</div><div class="t2">
+    <div class="entete2"><img src="${logo()}" alt=""><div class="txt"><div class="nom nomx">${nomHTML(c.nom)}</div><div class="adr">${esc(loc)}${c.autorisation ? "<br>Autorisation n° " + esc(c.autorisation) : ""}</div></div></div>
+    <div class="trait"></div>
     <h1>BULLETIN DE PAIE</h1>
-    <div class="cadre">STRUCTURE : ${esc(c.nom.toUpperCase())}<br>LOCALISATION : ${esc(loc.toUpperCase())}<br>AUTORISATION N° : ${esc(c.autorisation)}</div>
     <div class="ident">
       <div><span>MOIS DE PAIE</span><b>${MOIS[d1.m - 1].replace(/^./, x => x.toUpperCase())} ${d1.y}</b></div>
       <div><span>PÉRIODE DE PAIE</span><b>du ${dCourte(periodeDe(b)[0])} au ${dCourte(periodeDe(b)[1])}</b></div>
@@ -5580,13 +5587,13 @@ function htmlT2(b, ex) {
       ${R("Salaire net à payer", "E = C − D", F(r.E), "g b")}
     </div>
     <div class="lettres">Soit : ${enLettres(r.E)} francs CFA.</div>
-    <div class="fait">Fait à ${esc(c.lieuSignature)} le <b>${dateFr(b.date)}</b></div>
-    <div class="signs"><span>Signature et cachet de l'employeur</span><span>Signature employé</span></div>
+    <div class="pied2"><div class="fait">Fait à ${esc(c.lieuSignature)} le <b>${dateFr(b.date)}</b></div>
+    <div class="signs"><span>Signature et cachet de l'employeur</span><span>Signature employé</span></div></div>
   </div></div>`;
 }
 function feuilleBulletin(b) {
   const f = b.type === 1 ? htmlT1 : htmlT2;
-  return `<div class="feuille paysage">${f(b, "ORIGINAL – exemplaire du salarié")}${f(b, "SOUCHE – exemplaire de l'employeur")}<div class="coupe"><span>- - - couper ici - - -</span></div></div>`;
+  return `<div class="feuille paysage">${f(b, "ORIGINAL – exemplaire du salarié")}${f(b, "SOUCHE – exemplaire de l'employeur")}<div class="coupe"></div></div>`;
 }
 
 /* ---------------- écran bulletin ---------------- */
