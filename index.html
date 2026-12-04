@@ -5244,7 +5244,7 @@ document.addEventListener('focusin',e=>{const inp=e.target;if(!acOk(inp))return;
  const st=acStd(k,lab,inp);st.forEach(add);
  const l0=inp.dataset.list0&&document.getElementById(inp.dataset.list0);if(l0)[...l0.options].forEach(o=>add(o.value));
  const pers=!st.length&&!(l0&&l0.options.length)&&AC_PERS_L.test(ln)&&!AC_NOT_PERS.test(ln);
- if(pers)acPersAll().forEach(add);
+ if(pers){let P=acPersAll();if(/^(conjoint|urgence)$/i.test(k)&&typeof window.acPersSansCand==='function')P=window.acPersSansCand();P.forEach(add)}
  (mem[memK]||[]).forEach(add);if(!AC_GEN.test(k))(mem[k]||[]).forEach(add);
  if(!pers)acScan(k,lab,C.F).forEach(add)}
  if(!set.size){if(inp.getAttribute('list')&&inp.getAttribute('list').startsWith('acl_'))inp.removeAttribute('list');return}
@@ -5256,6 +5256,11 @@ document.addEventListener('focusin',e=>{const inp=e.target;if(!acOk(inp))return;
 document.addEventListener('change',e=>{const inp=e.target;if(!acOk(inp))return;if(AC_PEOPLE.test(acKey(inp))&&acPeopleForm(inp))return;const v=inp.value.trim();if(v.length<2||/^[\d\s.,/-]+$/.test(v))return;const k=acKey(inp)+'@'+acCtx(inp).sig,m=acMem(),a=m[k]||[];if(!a.some(x=>acNorm(x)===acNorm(v))){a.unshift(v);m[k]=a.slice(0,200);try{localStorage.setItem(AC_KEY,JSON.stringify(m))}catch(er){}}},true);
 window.acSource = () => D;
 window.acPeopleSrc = () => [D.employes || [], D.candidats || []];
+/* Conjoint et personne à prévenir : ni les candidats, ni l'employé lui-même dans les suggestions */
+window.acPersSansCand = () => { const n = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  const moi = n(($("e_nom") ? $("e_nom").value.toUpperCase() : "") + " " + ($("e_prenoms") ? $("e_prenoms").value : ""));
+  const C = new Set((D.candidats || []).filter(o => o.etape !== "Embauchée").map(o => n((o.nom || "").toUpperCase() + " " + (o.prenoms || o.prenom || ""))));
+  return (D.employes || []).map(o => ((o.nom || "").toUpperCase() + " " + (o.prenoms || o.prenom || "")).trim()).filter(v => v.length > 1 && n(v) !== moi && !C.has(n(v))); };
 const EXTRA = [
  ["cni","N° CNI / passeport"],["cniDate","CNI délivrée le","date"],["cniLieu","CNI délivrée à"],["niu","NIU (identifiant fiscal)"],
  ["region","Région d’origine",["",...CM_REG]],["departement","Département d’origine"],["nationalite","Nationalité"],["conjoint","Nom du conjoint"],["enfants","Enfants à charge","number"],
@@ -7862,7 +7867,7 @@ document.addEventListener('focusin',e=>{const inp=e.target;if(!acOk(inp))return;
  const st=acStd(k,lab,inp);st.forEach(add);
  const l0=inp.dataset.list0&&document.getElementById(inp.dataset.list0);if(l0)[...l0.options].forEach(o=>add(o.value));
  const pers=!st.length&&!(l0&&l0.options.length)&&AC_PERS_L.test(ln)&&!AC_NOT_PERS.test(ln);
- if(pers)acPersAll().forEach(add);
+ if(pers){let P=acPersAll();if(/^(conjoint|urgence)$/i.test(k)&&typeof window.acPersSansCand==='function')P=window.acPersSansCand();P.forEach(add)}
  (mem[memK]||[]).forEach(add);if(!AC_GEN.test(k))(mem[k]||[]).forEach(add);
  if(!pers)acScan(k,lab,C.F).forEach(add)}
  if(!set.size){if(inp.getAttribute('list')&&inp.getAttribute('list').startsWith('acl_'))inp.removeAttribute('list');return}
