@@ -772,7 +772,7 @@ nav li a.on{color:var(--p);font-weight:700}
  <li>Enter the full name and a PIN code (twice). Remember it: it cannot be recovered.</li>
  <li>Then enter the centre’s details (chapter 4).</li>
 </ol>
-<div class="att"><b>Important</b>For DÉÏ GRACIA Health Centre, the first administrator must be exactly “Florent Tasso' Ndombou”. Otherwise the software switches to generic mode and removes the information specific to DÉÏ GRACIA (identity, printable forms, booklets).</div>
+<div class="att"><b>Important</b>When the first administrator is created, the software also asks for the name of the facility. If the facility is not DÉÏ GRACIA <b>and</b> the administrator is not “Florent Tasso' Ndombou”, the software switches to generic mode and removes everything specific to DÉÏ GRACIA (identity, logo, watermark, motto, contact details, printable forms, booklets). The same check runs at every start-up: it then removes only DÉÏ GRACIA's information and keeps the facility's own.</div>
 <h3>Reading the manual before logging in</h3>
 <p>The manual can be printed or downloaded as a <b>PDF</b> or as an HTML page from its window.</p>
 <p>On the login screen, the <span class="m">📘 User manual</span> button opens this manual without logging in: ideal for the theoretical training of new staff. Once logged in, it remains available from the <span class="m">📘 Manual</span> icon on the toolbar and from the <span class="m">Help</span> menu.</p>
@@ -1241,7 +1241,7 @@ nav li a.on{color:var(--p);font-weight:700}
  <li>Saisissez le nom complet et un code PIN (deux fois). Retenez-le : il n'est pas récupérable.</li>
  <li>Renseignez ensuite l'identité du centre (chapitre 4).</li>
 </ol>
-<div class="att"><b>Important</b>Pour le Centre de Santé DÉÏ GRACIA, le premier administrateur doit être exactement « Florent Tasso' Ndombou ». Sinon le logiciel passe en mode générique et efface les informations propres à DÉÏ GRACIA (identité, formulaires à imprimer, carnets).</div>
+<div class="att"><b>Important</b>À la création du premier administrateur, le logiciel demande aussi le nom de la structure. Si la structure n'est pas DÉÏ GRACIA <b>et</b> que l'administrateur n'est pas « Florent Tasso' Ndombou », le logiciel passe en mode générique et retire tout ce qui est propre à DÉÏ GRACIA (identité, logo, filigrane, devise, coordonnées, formulaires à imprimer, carnets). La même vérification a lieu à chaque lancement : elle ne retire alors que les informations de DÉÏ GRACIA et garde celles de la structure.</div>
 <h3>Consulter le manuel avant de se connecter</h3>
 <p>Le manuel peut être imprimé ou téléchargé en <b>PDF</b> ou en page HTML depuis sa fenêtre.</p>
 <p>Sur l'écran de connexion, le bouton <span class="m">📘 Manuel de l'utilisateur</span> ouvre ce manuel sans identifiant : idéal pour la formation théorique des nouveaux agents. Une fois connecté, il reste accessible par l'icône <span class="m">📘 Manuel</span> de la barre d'outils et par le menu <span class="m">Aide</span>.</p>
@@ -6690,7 +6690,7 @@ const VIEWS={home:['Accueil',vHome],dash:['Tableau de bord',vDash],patients:['Pa
 function go(v,extra){if(!can(v)){toast('Accès non autorisé pour votre rôle');return}S.view=v;S.q='';S.gst='';S.pid=null;S.eid=null;Object.assign(S,extra||{});render();window.scrollTo(0,0)}
 function render(){
  if(authOn()&&!S.user){$('#nav').innerHTML=`<div class="mnu"><span class="brand2">${appLogo(30,"m")}<span class="tk-wm"><b>TENKALA <em>CARE</em></b><small>SOFTWARE</small></span></span></div>`;$('#main').innerHTML=vLogin();bindLogin();renderMini();return}
- syncPers();
+ clauseInstallation();syncPers();
  if(!VIEWS[S.view]||!can(S.view))S.view='home';
  $('#nav').innerHTML=menuBar()+toolBar();
  setTimeout(fitTiles,0);
@@ -7701,10 +7701,21 @@ const PROPRIO_NOM="Florent Tasso' Ndombou";
 const normNom=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z]/g,'');
 const estProprio=nom=>normNom(nom).includes(normNom(PROPRIO_NOM));
 function isGenerique(){try{return !!(typeof db!=='undefined'&&db&&db.settings&&db.settings.generique)}catch(e){return false}}
-function rendreGenerique(){const s=db.settings;Object.assign(s,{generique:true,nom:'Nom de la formation sanitaire',adresse:'',ville:'',tel:'',extra:'',email:'',responsable:'',qualite:'Responsable',leitmotiv:''});
- if(s.logo){s.logo.data='';s.logo.bandeau='';s.logo.pied=''}db.centreImporte=true;db.carnetsProd=[];FV_BUILT=null;CARN=null;PERS_TPL=null;
- try{const P=persLoad();if(P){P.centre={nom:s.nom,localisation:'',aire:'',district:'',lieuSignature:'',autorisation:'',contribuable:'',cnpsEmployeur:'',tel:'',bp:'',email:'',directeur:'',titre:'responsable',logo:''};persSave(P)}}catch(e){}
- logJ('Installation pour une autre structure : données de DÉÏ GRACIA retirées (identité, formulaires à imprimer, modèles de carnets)')}
+const estDG=nom=>normNom(nom).includes('deigracia');
+/* Valeurs propres à DÉÏ GRACIA (reconnues pour être retirées sans toucher aux informations de l'autre structure) */
+const DG_TRACE=/d[eé][iï]\s*gracia|nkozoa|ebang|censadeigracia|695\.?70\.?30\.?49|651\.?42\.?43\.?95|5280\s*yaound|nkenlifack|tasso.?\s*ndombou|votre sant[eé] nous oblige/i;
+/* nomStructure : nom saisi à l'installation ; conserver : au lancement, ne retirer que ce qui vient de DÉÏ GRACIA */
+function rendreGenerique(nomStructure,conserver){const s=db.settings,nv=String(nomStructure||'').trim(),dg=v=>DG_TRACE.test(String(v||''));
+ const LDG=(()=>{try{const m=persTemplate().match(/const LOGO_DEFAUT = "(data:image\/[^"]+)"/);return m&&m[1]}catch(e){return ''}})(),logoDG=d=>!!d&&d===LDG;
+ if(conserver){if(!nv||estDG(s.nom))s.nom=nv&&!estDG(nv)?nv:'Nom de la formation sanitaire';['adresse','ville','tel','extra','email','responsable'].forEach(k=>{if(dg(s[k]))s[k]=''});if(s.leitmotiv==null||dg(s.leitmotiv))s.leitmotiv='';if(dg(s.qualite))s.qualite='Responsable';
+  if(s.logo){if(logoDG(s.logo.data))s.logo.data='';['bandeau','pied'].forEach(k=>{if(s.logo[k]&&logoDG(s.logo[k]))s.logo[k]=''})}}
+ else{Object.assign(s,{nom:nv||'Nom de la formation sanitaire',adresse:'',ville:'',tel:'',extra:'',email:'',responsable:'',qualite:'Responsable',leitmotiv:''});if(s.logo){s.logo.data='';s.logo.bandeau='';s.logo.pied=''}}
+ let P=null;try{P=persLoad()}catch(e){}
+ s.generique=true;db.centreImporte=true;db.carnetsProd=[];FV_BUILT=null;CARN=null;PERS_TPL=null;
+ try{if(P){const c=P.centre||{};if(conserver){for(const k in c)if(typeof c[k]==='string'&&(dg(c[k])||logoDG(c[k])))c[k]='';c.nom=s.nom;P.centre=c}else P.centre={nom:s.nom,localisation:'',aire:'',district:'',lieuSignature:'',autorisation:'',contribuable:'',cnpsEmployeur:'',tel:'',bp:'',email:'',directeur:'',titre:'responsable',logo:''};persSave(P)}}catch(e){}
+ logJ('Installation pour une autre structure'+(s.nom?' ('+s.nom+')':'')+' : données de DÉÏ GRACIA retirées (identité, logo, devise, formulaires à imprimer, modèles de carnets)')}
+/* Au lancement : si aucun administrateur n'est le propriétaire ET que la structure n'est pas DÉÏ GRACIA, tout ce qui est propre à DÉÏ GRACIA est retiré */
+function clauseInstallation(){if(window._clauseOK)return;window._clauseOK=1;try{if(isGenerique())return;const ad=db.users.filter(isAdm);if(!ad.length||ad.some(u=>estProprio(u.nom)))return;if(estDG(db.settings.nom))return;rendreGenerique(db.settings.nom,true);save()}catch(e){}}
 const isAdm=u=>u.actif!==false&&u.role==='Administrateur';
 const MAX_ADM=2;
 function vLogin(){const admins=db.users.filter(isAdm),users=db.users.filter(u=>u.actif!==false&&u.role!=='Administrateur');
@@ -7724,6 +7735,7 @@ A.lgTab=id=>{S.lt=id;render()};
 A.lgNew=type=>{const admins=db.users.filter(isAdm);if(type==='admin'&&admins.length>=MAX_ADM)return toast('Le logiciel admet 2 administrateurs au maximum.');
  const roles=Object.keys(ROLES).filter(r=>r!=='Administrateur');
  const F=[{t:'h',l:type==='admin'?'Nouveau compte administrateur':'Nouveau compte utilisateur'},{k:'nom',l:'Nom et prénom',req:1,full:1}];
+ if(type==='admin'&&!db.users.length)F.push({k:'structure',l:'Nom de votre structure (formation sanitaire)',req:1,full:1});
  if(type==='user')F.push({k:'role',l:'Fonction (droits d’accès)',t:'select',opt:roles,req:1});
  F.push({k:'pin',l:'Code secret (4 caractères au moins)',t:'password',req:1},{k:'pin2',l:'Confirmer le code secret',t:'password',req:1});
  if(admins.length&&type==='user')F.push({t:'h',l:'Validation par un administrateur'},{k:'vadm',l:'Administrateur',t:'select',opt:admins.map(a=>[a.id,a.nom])},{k:'vpin',l:'Code secret de l’administrateur',t:'password',req:1});
@@ -7732,7 +7744,7 @@ A.lgNew=type=>{const admins=db.users.filter(isAdm);if(type==='admin'&&admins.len
   if(db.users.some(u=>u.actif!==false&&u.nom.trim().toLowerCase()===o.nom.trim().toLowerCase()))return 'Un compte porte déjà ce nom.';
   if(admins.length&&type==='user'){const a=admins.find(x=>x.id===o.vadm);if(!a||a.pin!==hashPin(o.vpin||''))return 'Code de l’administrateur incorrect.'}
   if(type==='admin'&&db.users.filter(isAdm).length>=MAX_ADM)return '2 administrateurs au maximum.';
-  const premier=!admins.length&&type==='admin'&&!db.users.length;const u={id:uid(),nom:o.nom.trim(),role:type==='admin'?'Administrateur':o.role,pin:hashPin(o.pin),actif:true,cree:new Date().toISOString()};db.users.push(u);db.settings.auth=true;if(premier&&!estProprio(u.nom)){rendreGenerique();setTimeout(()=>openModal(`<h3>Bienvenue dans TENKALA CARE SOFTWARE</h3><p>Le logiciel est prêt pour votre formation sanitaire. Les données d’exemple propres au centre de santé DÉÏ GRACIA (identité, logo, formulaires à imprimer, modèles de carnets) ont été retirées.</p><p>Après la connexion, renseignez votre structure dans <b>Outils › Informations du centre</b> : nom, logo, adresse, responsable.</p><div class="actions"><button class="btn" data-a="close">Compris</button></div>`),400)}
+  const premier=!admins.length&&type==='admin'&&!db.users.length;const u={id:uid(),nom:o.nom.trim(),role:type==='admin'?'Administrateur':o.role,pin:hashPin(o.pin),actif:true,cree:new Date().toISOString()};db.users.push(u);db.settings.auth=true;if(premier&&!estProprio(u.nom)&&!estDG(o.structure)){rendreGenerique(o.structure);setTimeout(()=>openModal(`<h3>Bienvenue dans TENKALA CARE SOFTWARE</h3><p>Le logiciel est prêt pour votre formation sanitaire. Les données d’exemple propres au centre de santé DÉÏ GRACIA (identité, logo, formulaires à imprimer, modèles de carnets) ont été retirées.</p><p>Après la connexion, complétez les informations de votre structure dans <b>Outils › Informations du centre</b> : logo, adresse, téléphone, responsable.</p><div class="actions"><button class="btn" data-a="close">Compris</button></div>`),400)}
   S.lt=type==='admin'?'admin':'user';logJ(`Création du compte ${u.role} : ${u.nom}`);setTimeout(()=>toast('Compte créé : vous pouvez vous connecter'),50)})};
 
 function bindLogin(){const f=$('#lf');if(!f)return;f.onsubmit=e=>{e.preventDefault();const u=db.users.find(x=>x.id===$('#lu').value&&x.actif!==false);if(u&&u.pin===hashPin($('#lp').value)){S.user=u;logJ('Connexion');save();try{localStorage.removeItem('tenkala_mini')}catch(e){}go(can('patients')?'patients':can('dash')?'dash':'home')}else{$('#lerr').textContent='Code incorrect.'}}}
@@ -8702,7 +8714,7 @@ VIEWS.docs=['Documents de gestion',vDocs];
 /* ============ Module Personnel (fichier « Gestion du personnel DÉÏ GRACIA » intégré) ============ */
 const CLE_P='deigracia_personnel_v1';
 let PERS_TPL=null;
-function persTemplate(){if(!PERS_TPL){const n=document.getElementById('tplPersonnel');PERS_TPL=n?n.textContent.replace(/<\\\/script/g,'</script'):'<p>Module indisponible</p>'}return isGenerique()?PERS_TPL.replace(/const LOGO_DEFAUT = "data:image\/[^"]+"/,'const LOGO_DEFAUT = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7"').replace(/(\n\s*nom: )"Centre de Santé DÉÏ GRACIA", localisation: "Nkozoa", aire: "Ebang", district: "Soa",/,'$1"", localisation: "", aire: "", district: "",').replace('lieuSignature: "Nkozoa",','lieuSignature: "",').replace('tel: "695.70.30.49 / 651.42.43.95", bp: "5280 Yaoundé", email: "censadeigracia22@gmail.com",','tel: "", bp: "", email: "",').replace('<title>DÉÏ GRACIA – Gestion du centre</title>','<title>Gestion du personnel</title>').replace('<h1 id="titreCentre">DÉÏ GRACIA</h1>','<h1 id="titreCentre">Personnel</h1>'):PERS_TPL}
+function persTemplate(){if(!PERS_TPL){const n=document.getElementById('tplPersonnel');PERS_TPL=n?n.textContent.replace(/<\\\/script/g,'</script'):'<p>Module indisponible</p>'}return isGenerique()?PERS_TPL.replace(/const LOGO_DEFAUT = "data:image\/[^"]+"/,'const LOGO_DEFAUT = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7"').replace(/const FIL_DEFAUT  = "data:image\/[^"]+"/,'const FIL_DEFAUT  = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7"').replace(/(\n\s*nom: )"Centre de Santé DÉÏ GRACIA", localisation: "Nkozoa", aire: "Ebang", district: "Soa",/,'$1"", localisation: "", aire: "", district: "",').replace('lieuSignature: "Nkozoa",','lieuSignature: "",').replace('tel: "695.70.30.49 / 651.42.43.95", bp: "5280 Yaoundé", email: "censadeigracia22@gmail.com",','tel: "", bp: "", email: "",').replace('<title>DÉÏ GRACIA – Gestion du centre</title>','<title>Gestion du personnel</title>').replace('<h1 id="titreCentre">DÉÏ GRACIA</h1>','<h1 id="titreCentre">Personnel</h1>'):PERS_TPL}
 function persLoad(){try{const s=localStorage.getItem(CLE_P);return s?JSON.parse(s):null}catch(e){return null}}
 function persSave(P){try{localStorage.setItem(CLE_P,JSON.stringify(P))}catch(e){storageOK=false}}
 const persVide=()=>({employes:[],bulletins:[],candidats:[],conges:[],planning:{},besoins:[]});
