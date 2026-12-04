@@ -4543,17 +4543,18 @@ table.saisie input{width:100%}
 
 /* type 2 */
 .t2{padding:7mm 10mm 7mm;font-family:Calibri,Arial,sans-serif;font-size:9.5pt;position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column}
-.t2 .entete2{display:flex;align-items:center;gap:3mm}
+.t2 .entete2{display:flex;align-items:center;gap:3mm;border:.8pt solid #000;padding:1.5mm 3mm}
 .t2 .entete2 img{width:15mm;flex:none}
 .t2 .entete2 .txt{flex:1;min-width:0;text-align:center;font-family:"Times New Roman",serif}
 .t2 .entete2 .nom{font-size:13pt}
 .t2 .entete2 .nomx .nl1{font-size:11.5pt!important}.t2 .entete2 .nomx .nl2{font-size:20pt!important}.t2 .entete2 .nomx .nl3{font-size:8.5pt!important;margin-top:0}
 .t2 .entete2 .adr{font-size:7.5pt;line-height:1.3;font-family:Calibri,Arial,sans-serif;margin-top:.5mm}
-.t2 h1{text-align:center;font-size:15pt;margin:2.5mm 0 1.5mm;font-family:Arial,sans-serif}
+.t2 h1{text-align:center;font-size:15pt;margin:2.5mm 0 1.5mm;font-family:Arial,sans-serif;text-decoration:underline;text-underline-offset:1.2mm;text-decoration-thickness:.8pt}
 .t2 .ident div{display:flex;height:4.7mm;align-items:flex-end}
 .t2 .ident span{width:46mm}
 .t2 .ident b{flex:1;padding-left:1mm;height:100%;display:flex;align-items:flex-end}
 .t2 .rows{margin-top:3mm;position:relative}
+.t2 .exv.exv-g{right:auto;left:-7mm;transform:rotate(180deg)}
 .t2 .exv{position:absolute;right:-7mm;top:0;bottom:0;width:5mm;writing-mode:vertical-rl;text-align:center;font:bold 7pt Arial,sans-serif;color:#666;letter-spacing:.3pt;white-space:nowrap}
 .t2 .r{display:flex;border:.3pt solid #999;height:4.9mm;align-items:center}
 .t2 .r .l{flex:1;padding-left:1mm;display:flex;justify-content:space-between;padding-right:4mm}
@@ -4572,8 +4573,8 @@ table.saisie input{width:100%}
 .t2 .fait{text-align:center;font-size:10pt}
 .t2 .signs{display:flex;justify-content:space-between;margin-top:3mm;font-size:10pt;padding-right:6mm}
 /* code QR du pied de page réduit sur le bulletin */
-.demi .qrfoot{bottom:5mm!important;gap:2mm!important;padding-top:.8mm!important}
-.demi .qrfoot svg{width:11mm!important;height:11mm!important}
+.demi .qrfoot{bottom:11mm!important;gap:2mm!important;padding-top:.8mm!important}
+.demi .qrfoot svg{width:13mm!important;height:13mm!important}
 .demi .qrfoot .qf-t,.demi .qrfoot .qf-p{font-size:6pt!important;line-height:1.2!important}
 
 /* certificat / attestation */
@@ -5613,7 +5614,7 @@ function htmlT2(b, ex) {
       <div><span>Date d'entrée</span><b>${dateFr(dateEmbauche(e))}</b></div>
       <div><span>Statut matrimonial</span><b>${esc(e.matrimonial)}</b></div>
     </div>
-    <div class="rows"><div class="exv">${ex}</div>
+    <div class="rows"><div class="exv${ex.startsWith("SOUCHE") ? " exv-g" : ""}">${ex}</div>
       ${R("Salaire de base", "A", F(r.A), "g")}${r.anc ? R(esc(r.ancLib), "", fcfa(r.anc)) : '<div class="esp"></div>'}
       ${r.ind.map(x => R(x[0], "", fcfa(x[1]))).join("")}<div class="esp2"></div>
       ${R("Total indemnités supplémentaires", "B", F(r.B), "g")}<div class="esp2"></div>
@@ -5801,7 +5802,7 @@ function afficherHistorique() {
 function bureau() { try { return parent.tenkalaDesktop || window.tenkalaDesktop || null; } catch (e) { return window.tenkalaDesktop || null; } }
 function htmlArchive(corps, orientation) {
   const styles = [...document.querySelectorAll("style")].filter(x => x.id !== "stylePage").map(x => x.outerHTML).join("");
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">${styles}<style>@page{size:A4 ${orientation};margin:0}html,body{margin:0;padding:0;background:#fff}.feuille{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}.feuille:last-child{page-break-after:auto;break-after:auto}</style></head><body>${corps}</body></html>`;
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">${styles}<style>@page{size:A4 ${orientation};margin:0}html,body{margin:0;padding:0;background:#fff}.feuille{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}.feuille:last-child{page-break-after:auto;break-after:auto}</style></head><body><main><div id="zoneImpression" style="display:block">${corps}</div></main></body></html>`;
 }
 function nomFichierBulletin(b) { return `${b.mois} - ${nomComplet(b.employe)}${b.numero ? " - N° " + b.numero : ""}`; }
 async function archiverBulletin(b, silencieux) {
