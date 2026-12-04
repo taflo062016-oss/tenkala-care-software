@@ -4548,7 +4548,7 @@ table.saisie input{width:100%}
 .t2 .ident{margin-top:4mm;border-top:.5pt solid #000}
 .t2 .ident div{display:flex;height:4.6mm;align-items:flex-end}
 .t2 .ident span{width:46mm}
-.t2 .ident b{flex:1;border-bottom:.5pt solid #000;padding-left:1mm;height:100%;display:flex;align-items:flex-end}
+.t2 .ident b{flex:1;padding-left:1mm;height:100%;display:flex;align-items:flex-end}
 .t2 .rows{margin-top:5mm}
 .t2 .r{display:flex;border:.3pt solid #999;height:4.6mm;align-items:center}
 .t2 .r .l{flex:1;padding-left:1mm;display:flex;justify-content:space-between;padding-right:4mm}
@@ -5691,15 +5691,15 @@ function apercuAvantImpression(html, orientation) {
   const W = orientation === "landscape" ? 297 : 210, PX = 96 / 25.4;
   const o = document.createElement("div"); o.id = "apxP";
   o.innerHTML = `<style>#apxP{position:fixed;inset:0;z-index:100000;background:#5f666d;display:flex;flex-direction:column;font-family:system-ui,sans-serif}
-  #apxP .b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#2f3439;color:#fff}#apxP .b b{margin-right:auto}
-  #apxP .b .btn{margin:0}#apxP .z{min-width:52px;text-align:center}#apxP .s{flex:1;overflow:auto;padding:22px 10px}
-  #apxP .p{transform-origin:top center;margin:0 auto;width:${W}mm}#apxP .feuille{margin:0 auto 18px}</style>
-  <div class="b"><b>👁 Aperçu avant impression — A4 ${orientation === "landscape" ? "paysage" : "portrait"}</b><span id="apxN"></span>
-  <button class="btn sec petit" id="apxM">−</button><span class="z" id="apxZ"></span><button class="btn sec petit" id="apxPl">+</button><button class="btn sec petit" id="apxA">Ajuster</button>
+  #apxP .apx-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#2f3439;color:#fff}#apxP .apx-bar b{margin-right:auto}
+  #apxP .apx-bar .btn{margin:0}#apxP .apx-z{min-width:52px;text-align:center}#apxP .apx-s{flex:1;overflow:auto;padding:22px 10px}
+  #apxP .apx-p{transform-origin:top center;margin:0 auto;width:${W}mm}#apxP .feuille{margin:0 auto 18px}</style>
+  <div class="apx-bar"><b>👁 Aperçu avant impression — A4 ${orientation === "landscape" ? "paysage" : "portrait"}</b><span id="apxN"></span>
+  <button class="btn sec petit" id="apxM">−</button><span class="apx-z" id="apxZ"></span><button class="btn sec petit" id="apxPl">+</button><button class="btn sec petit" id="apxA">Ajuster</button>
   <button class="btn" id="apxI">🖨 Imprimer</button><button class="btn sec" id="apxF">✕ Fermer</button></div>
-  <div class="s"><div class="p" id="apxPg">${html}</div></div>`;
+  <div class="apx-s"><div class="apx-p" id="apxPg">${html}</div></div>`;
   document.body.appendChild(o);
-  const pg = o.querySelector("#apxPg"), sc = o.querySelector(".s"), n = pg.querySelectorAll(".feuille").length || 1;
+  const pg = o.querySelector("#apxPg"), sc = o.querySelector(".apx-s"), n = pg.querySelectorAll(".feuille").length || 1;
   o.querySelector("#apxN").textContent = n + " page" + (n > 1 ? "s" : "");
   let z = 1; const setZ = v => { z = Math.min(2, Math.max(.3, v)); pg.style.transform = `scale(${z})`; pg.style.marginBottom = `${(z - 1) * pg.offsetHeight}px`; o.querySelector("#apxZ").textContent = Math.round(z * 100) + " %"; };
   const fit = () => setZ(Math.min(1, (sc.clientWidth - 30) / (W * PX))); fit();
