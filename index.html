@@ -4657,6 +4657,14 @@ td.alertes div{font-size:12px;margin:2px 0}
   main{margin:0;padding:0;max-width:none}
   #zoneImpression{display:block!important}
   .feuille{box-shadow:none}
+  /* une feuille = une page, sans page blanche à la fin */
+  html,body,main{margin:0!important;padding:0!important;height:auto!important;min-height:0!important;background:#fff!important}
+  body>*:not(main){display:none!important}
+  #zoneImpression{margin:0!important;padding:0!important}
+  .feuille{margin:0!important;break-after:page;page-break-after:always;overflow:hidden}
+  .feuille:last-child{break-after:auto;page-break-after:auto}
+  .feuille.paysage{height:209mm!important}
+  .feuille.portrait{height:296mm!important}
 }
 #zoneImpression{display:none}
 
