@@ -1445,6 +1445,7 @@ nav li a.on{color:var(--p);font-weight:700}
 <h3>Raccourcis</h3>
 <ul>
  <li><b>Dossier d'un employé :</b> <span class="m">🤖 Remplir à partir des documents</span> dans le dossier.</li>
+ <li><b>Nouvelle candidature :</b> <span class="m">Personnel › Recrutement › 🤖 Remplir à partir des documents</span> (lettre, CV, CNI, diplômes ; les pièces reçues sont cochées).</li>
  <li><b>Facture fournisseur :</b> <span class="m">Pharmacie › Stock › 🤖 Facture fournisseur</span>.</li>
 </ul>
 <div class="ast"><b>Règle d'or</b>L'IA peut se tromper sur un chiffre ou un nom : relisez toujours avant d'enregistrer. Le journal de l'assistant indique chaque lecture et son coût estimé.</div>
@@ -4739,7 +4740,7 @@ nav{position:sticky;top:0;z-index:5}
       <label>Matricule<input id="e_matricule"></label>
       <label>N° CNPS<input id="e_cnps"></label>
       <label>Catégorie / échelon<input id="e_categorie"></label>
-      <label>Type de contrat actuel<select id="e_contrat" title="Mis à jour automatiquement d'après le dernier contrat ci-dessous"><option>CDI</option><option>CDD</option><option>Renouvellement de CDD</option><option>Essai</option><option>Renouvellement d'essai</option><option>Stage</option></select></label>
+      <label>Type de contrat actuel<select id="e_contrat" onchange="majFinContrat()" title="Mis à jour automatiquement d'après le dernier contrat ci-dessous"><option>CDI</option><option>CDD</option><option>Renouvellement de CDD</option><option>Essai</option><option>Renouvellement d'essai</option><option>Stage</option></select></label>
       <label>Salaire de base mensuel (FCFA)<input type="number" id="e_salaire" min="0" step="500"></label>
       <label>Date d'embauche<input type="date" id="e_embauche"></label>
       <label>Date de fin de contrat<input type="date" id="e_finContrat"></label>
@@ -4850,6 +4851,7 @@ nav{position:sticky;top:0;z-index:5}
   </div>
   <div class="carte" id="ficheCandidat" style="display:none">
     <h2 id="titreCand">Candidature</h2>
+    <div class="actions iaBar" style="justify-content:flex-start;margin:-4px 0 10px"><button class="btn sec petit" onclick="iaRemplirCand()">🤖 Remplir à partir des documents (IA)</button><span class="note" id="iaInfoCand"></span></div>
     <div class="grille">
       <label>Nom *<input id="c_nom"></label>
       <label>Prénoms<input id="c_prenoms"></label>
@@ -5434,7 +5436,7 @@ function remplirFiche(e) {
   if (!e.sexe) $("e_sexe").value = "F"; if (!e.contrat) $("e_contrat").value = "CDI";
   $("e_postes").innerHTML = ""; (e.postes && e.postes.length ? e.postes : [{}]).forEach(ligneP);
   $("e_cadre").checked = !!e.cadre; remplirExtra(e);
-  $("e_contrats").innerHTML = ""; (e.contrats && e.contrats.length ? e.contrats : []).forEach(ligneC); infoContrats();
+  $("e_contrats").innerHTML = ""; (e.contrats && e.contrats.length ? e.contrats : []).forEach(ligneC); infoContrats(); majFinContrat();
   $("ficheEmploye").style.display = "block"; $("ficheEmploye").scrollIntoView({behavior: "smooth"});
 }
 function nouvelEmploye() { candidatAEmbaucher = null; empEdite = null; $("titreFiche").textContent = "Nouvel employé"; $("btnSupprEmp").style.display = "none"; remplirFiche({}); }
@@ -5817,6 +5819,13 @@ function ajouterJours(iso, n) { const {y, m, d} = pd(iso); const t = new Date(y,
 function ajouterMois(iso, n) { const {y, m, d} = pd(iso); const t = new Date(y, m - 1 + n, d - 1); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; }
 function joursEntre(a, b) { const A = pd(a), B = pd(b); return Math.round((Date.UTC(B.y, B.m - 1, B.d) - Date.UTC(A.y, A.m - 1, A.d)) / 864e5); }
 function moisEntre(a, b) { return (joursEntre(a, b) + 1) / 30.4375; }
+/* Un CDI n'a pas de date de fin : la case est grisée (la fin éventuelle se saisit dans « Date de sortie ») */
+function griserFin(el, cdi) {
+  if (!el) return; if (cdi) el.value = "";
+  el.disabled = cdi; el.style.opacity = cdi ? ".45" : ""; el.style.cursor = cdi ? "not-allowed" : "";
+  el.title = cdi ? "Sans objet pour un CDI (contrat à durée indéterminée). Si l’employé quitte l’établissement, renseignez « Date de sortie »." : "";
+}
+function majFinContrat() { griserFin($("e_finContrat"), $("e_contrat").value === "CDI"); }
 function ligneC(c = {}) {
   const tr = document.createElement("tr");
   tr.innerHTML = `<td><select class="ct">${["Essai","Renouvellement d'essai","CDD","Renouvellement de CDD","CDI","Stage"].map(t => `<option ${t === c.type ? "selected" : ""}>${t}</option>`).join("")}</select></td>
@@ -5825,7 +5834,8 @@ function ligneC(c = {}) {
   tr.querySelector("button").onclick = () => { tr.remove(); infoContrats(); };
   const t = tr.querySelector(".ct"), d = tr.querySelector(".cd"), f = tr.querySelector(".cf");
   const proposer = () => { if (!d.value || f.value) return; if (/essai/i.test(t.value)) f.value = ajouterMois(d.value, 3); else if (/CDD/.test(t.value)) f.value = ajouterMois(d.value, 12); };
-  t.onchange = () => { if (t.value === "CDI") f.value = ""; proposer(); infoContrats(); };
+  t.onchange = () => { griserFin(f, t.value === "CDI"); proposer(); infoContrats(); };
+  griserFin(f, t.value === "CDI");
   d.onchange = () => { proposer(); infoContrats(); }; f.onchange = infoContrats;
   if (!c.debut) { const prec = [...$("e_contrats").querySelectorAll(".cf")].pop(); if (prec && prec.value) d.value = ajouterJours(prec.value, 1); }
   $("e_contrats").appendChild(tr);
@@ -5834,6 +5844,7 @@ function infoContrats() {
   const cs = [...$("e_contrats").querySelectorAll("tr")].map(tr => ({type: tr.querySelector(".ct").value, debut: tr.querySelector(".cd").value, fin: tr.querySelector(".cf").value})).filter(c => c.debut);
   const al = analyserContrats({contrats: cs, cadre: $("e_cadre").checked, sortie: $("e_sortie").value});
   $("e_contratInfo").innerHTML = al.map(a => `<span class="etiq ${a.niv}">${a.txt}</span>`).join(" ");
+  if (cs.length) { $("e_contrat").value = cs[cs.length - 1].type; majFinContrat(); }
 }
 /* renvoie la liste des alertes d'un employé : {niv, txt, fin?, jours?} */
 function analyserContrats(e) {
@@ -5914,8 +5925,8 @@ function remplirCandidat(c) {
   $("btnEmbaucher").style.display = c.employeId ? "none" : "";
   $("ficheCandidat").style.display = "block"; $("ficheCandidat").scrollIntoView({behavior: "smooth"});
 }
-function nouveauCandidat() { candEdite = null; $("titreCand").textContent = "Nouvelle candidature"; $("btnSupprCand").style.display = "none"; remplirCandidat({}); }
-function editerCandidat(id) { candEdite = id; const c = D.candidats.find(x => x.id === id); $("titreCand").textContent = "Candidature de " + nomComplet(c); $("btnSupprCand").style.display = ""; remplirCandidat(c); }
+function nouveauCandidat() { if ($("iaInfoCand")) $("iaInfoCand").textContent = ""; candEdite = null; $("titreCand").textContent = "Nouvelle candidature"; $("btnSupprCand").style.display = "none"; remplirCandidat({}); }
+function editerCandidat(id) { if ($("iaInfoCand")) $("iaInfoCand").textContent = ""; candEdite = id; const c = D.candidats.find(x => x.id === id); $("titreCand").textContent = "Candidature de " + nomComplet(c); $("btnSupprCand").style.display = ""; remplirCandidat(c); }
 function lireCandidat() {
   const c = candEdite ? D.candidats.find(x => x.id === candEdite) : {id: uid()};
   CHAMPS_CAND.forEach(k => c[k] = $("c_" + k).value.trim());
@@ -5926,6 +5937,35 @@ function enregistrerCandidat() {
   const c = lireCandidat(); if (!c.nom || !c.poste) return info("Le nom et le poste visé sont obligatoires.");
   if (!candEdite) { D.candidats.push(c); candEdite = c.id; }
   sauver(); $("ficheCandidat").style.display = "none"; afficherCandidats(); info("Candidature enregistrée.");
+}
+/* Assistant IA : remplit la candidature à partir du CV, de la lettre, de la CNI, des diplômes… (version Windows) */
+async function iaRemplirCand() {
+  let P = null; try { P = parent !== window && parent.iaCandidat ? parent : null; } catch (e) {}
+  if (!P) { alert("L’assistant IA est disponible dans TENKALA CARE SOFTWARE (version Windows)."); return; }
+  const r = await P.iaCandidat(PIECES); if (!r) return; iaAppliquerCand(r.data || {});
+}
+function iaAppliquerCand(d) {
+  const nouveau = !candEdite, rempli = [], diff = [];
+  const nrm = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const marque = el => { el.style.background = "#fff4c2"; el.style.outline = "2px solid #e0b100"; el.title = "Rempli par l’IA : à vérifier"; const off = () => { el.style.background = ""; el.style.outline = ""; el.title = ""; }; el.addEventListener("input", off, {once: true}); el.addEventListener("change", off, {once: true}); };
+  const met = (id, v, lib) => { const el = $(id); if (!el || v == null || v === "") return; v = String(v).trim(); if (!v) return;
+    if (el.tagName === "SELECT") { const o = [...el.options].find(o => o.value && (nrm(o.value) === nrm(v) || nrm(o.textContent) === nrm(v) || (nrm(v).length > 2 && nrm(o.textContent).startsWith(nrm(v))))); if (!o) return; v = o.value; }
+    if (el.type === "date" && !/^\d{4}-\d\d-\d\d$/.test(v)) return;
+    if (el.type === "number" && isNaN(Number(v))) return;
+    const vide = el.tagName === "SELECT" ? (!el.value || (nouveau && id === "c_sexe")) : (!el.value.trim() || (nouveau && id === "c_date"));
+    if (!vide) { if (nrm(el.value) !== nrm(v)) diff.push(lib + " : « " + v + " »"); return; }
+    el.value = v; marque(el); rempli.push(lib); };
+  met("c_nom", d.nom && String(d.nom).toUpperCase(), "Nom"); met("c_prenoms", d.prenoms, "Prénoms"); met("c_sexe", d.sexe, "Sexe");
+  met("c_naissance", d.naissance, "Date de naissance"); met("c_lieu", d.lieu, "Lieu de naissance"); met("c_tel", d.tel, "Téléphone");
+  met("c_poste", d.poste, "Poste visé"); met("c_diplome", d.diplome, "Diplôme"); met("c_experience", d.experience, "Expérience");
+  met("c_date", d.date, "Date de candidature"); met("c_source", d.source, "Source");
+  const pc = (d.pieces || []).map(nrm); let np = 0;
+  $("c_pieces").querySelectorAll("input[type=checkbox]").forEach(i => { if (!i.checked && pc.includes(nrm(i.dataset.p))) { i.checked = true; marque(i.parentNode); np++; } });
+  if (np) rempli.push(np + " pièce(s) cochée(s)");
+  if (d.resume) { const o = $("c_obs"); if (!o.value.trim()) { o.value = String(d.resume).trim(); marque(o); rempli.push("Observations"); } }
+  const inc = (d.incertain || []).length ? " Lecture douteuse : " + d.incertain.join(", ") + "." : "";
+  $("iaInfoCand").textContent = rempli.length + " élément(s) rempli(s) (surlignés en jaune)." + inc + (diff.length ? " Valeurs différentes non remplacées : " + diff.join(" ; ") + "." : "");
+  info(rempli.length ? "Vérifiez les champs surlignés, puis cliquez sur « Enregistrer »." : "Aucune information nouvelle trouvée dans ces documents.");
 }
 function supprimerCandidat() { if (!candEdite || !confirmer("Supprimer cette candidature ?")) return; D.candidats = D.candidats.filter(x => x.id !== candEdite); sauver(); $("ficheCandidat").style.display = "none"; afficherCandidats(); }
 function embaucher() {
@@ -9118,7 +9158,7 @@ window.iaLire=o=>new Promise(fin=>{
 /* ---- Écran de réglages ---- */
 function vIAregl(){const api=iaApi(),J=db.iaJournal||[],mois=today().slice(0,7),Jm=J.filter(x=>x.d.slice(0,7)===mois),tot=Jm.reduce((a,x)=>a+x.usd,0);
  setTimeout(async()=>{if(!api)return;const e=await api.etat(),z=document.getElementById('iaEtat');if(z)z.innerHTML=e.present?`<span class="tag ok">Clé enregistrée</span> <code>${esc(e.apercu)}</code>${e.chiffre?' · chiffrée par Windows':''}`:'<span class="tag warn">Aucune clé enregistrée</span>'},0);
- return `<div class="card"><h3 style="margin-top:0">🤖 Assistant IA — lecture de documents</h3><p style="margin:0 0 6px">Claude (Anthropic) lit les photos ou PDF de documents et pré-remplit le logiciel :</p><ul style="margin:0 0 8px"><li><b>Personnel › Dossier de l’employé</b> : bouton « 🤖 Remplir à partir des documents » (CNI, acte de naissance, diplômes, contrat…).</li><li><b>Pharmacie › Stock</b> : bouton « 🤖 Facture fournisseur » (lignes de produits, quantités, lots, péremptions).</li></ul><p class="muted" style="font-size:13px;margin:0">Internet est nécessaire au moment de la lecture. Rien n’est enregistré sans votre vérification.</p></div>
+ return `<div class="card"><h3 style="margin-top:0">🤖 Assistant IA — lecture de documents</h3><p style="margin:0 0 6px">Claude (Anthropic) lit les photos ou PDF de documents et pré-remplit le logiciel :</p><ul style="margin:0 0 8px"><li><b>Personnel › Dossier de l’employé</b> : bouton « 🤖 Remplir à partir des documents » (CNI, acte de naissance, diplômes, contrat…).</li><li><b>Personnel › Recrutement › Candidature</b> : bouton « 🤖 Remplir à partir des documents » (lettre de motivation, CV, CNI, diplômes…).</li><li><b>Pharmacie › Stock</b> : bouton « 🤖 Facture fournisseur » (lignes de produits, quantités, lots, péremptions).</li></ul><p class="muted" style="font-size:13px;margin:0">Internet est nécessaire au moment de la lecture. Rien n’est enregistré sans votre vérification.</p></div>
  ${api?`<div class="card"><h3 style="margin-top:0">Clé API</h3><p id="iaEtat" style="margin:0 0 8px">…</p>
   <div class="grid"><label class="full">Nouvelle clé API (commence par « sk-ant- »)<input type="password" id="iaK" autocomplete="off" spellcheck="false" placeholder="Collez ici la clé créée sur platform.claude.com › API keys"></label></div>
   <div class="actions" style="justify-content:flex-start"><button class="btn" id="iaS">Enregistrer la clé</button><button class="btn sec" id="iaT">Tester</button><button class="btn sec" id="iaX">Effacer la clé</button><a class="btn sec" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Console Anthropic ↗</a></div>
@@ -9306,6 +9346,12 @@ const IA_EMP={titre:'Remplir le dossier à partir des documents',usage:'Dossier 
 nom (NOM DE FAMILLE en majuscules), prenoms, sexe ("F" ou "M"), naissance (AAAA-MM-JJ), lieu (lieu de naissance), matrimonial ("Célibataire", "Marié(e)", "Divorcé(e)" ou "Veuf / veuve"), tel, cnps (numéro d’immatriculation CNPS), cni (numéro de CNI ou passeport), cniDate (date de délivrance AAAA-MM-JJ), cniLieu (lieu de délivrance), niu, region (région d’origine), departement (département d’origine), nationalite, conjoint, enfants (nombre d’enfants), email, adresse (domicile), diplome (diplôme professionnel le plus élevé), ecole (établissement de formation), anneeDiplome (année), specialite, ordre (numéro d’inscription à un ordre professionnel), groupe (groupe sanguin, ex. "O+"), poste (poste ou fonction indiqué dans le contrat), dateDebut (date de prise de fonction AAAA-MM-JJ), salaire (salaire de base mensuel en FCFA, nombre), contrat ("CDI", "CDD" ou "Essai").
 Ajoute aussi "documents" : liste des types de documents reconnus, et "incertain" : liste des clés dont la lecture est douteuse.`};
 window.iaEmploye=()=>iaLire(IA_EMP);
+/* ---- Recrutement : candidature à partir du CV, de la lettre de motivation, de la CNI, des diplômes ---- */
+window.iaCandidat=(pieces)=>iaLire({titre:'Remplir la candidature à partir des documents',usage:'Candidature (recrutement)',intro:'Ajoutez les photos ou PDF du dossier du candidat : lettre de motivation ou demande manuscrite, CV, CNI, acte de naissance, diplômes… Les informations trouvées rempliront les champs vides de la candidature, surlignés en jaune pour vérification.',
+ consentement:'Le candidat (ou la candidate) a été informé(e) que ses documents seront lus par un service d’intelligence artificielle (Anthropic) et a donné son accord, conformément à la loi n° 2024/017 relative à la protection des données personnelles.',systeme:IA_SYS,
+ consigne:`Extrais les informations sur le candidat à un emploi dans un centre de santé, à partir de son dossier de candidature (documents camerounais). Réponds par un objet JSON avec ces clés, seulement celles que tu trouves :
+nom (NOM DE FAMILLE en majuscules), prenoms, sexe ("F" ou "M"), naissance (AAAA-MM-JJ), lieu (lieu de naissance), tel, poste (poste demandé dans la lettre ou la demande), diplome (diplôme professionnel le plus élevé, avec la spécialité), experience (nombre d’années d’expérience professionnelle, nombre entier), date (date de la lettre ou de la demande, AAAA-MM-JJ), source ("Candidature spontanée", "Annonce", "Recommandation" ou "Stage"), resume (2 à 3 phrases factuelles sur le parcours : formation, derniers emplois, compétences utiles au poste).
+Ajoute "pieces" : liste des pièces présentes, choisies uniquement parmi : ${JSON.stringify(pieces||[])}, en recopiant exactement le libellé. Ajoute "incertain" : liste des clés dont la lecture est douteuse.`});
 /* ---- Patient : identité à partir de la CNI, d'un acte de naissance ou d'un carnet ---- */
 const IA_PAT={titre:'Créer un patient à partir de ses documents',usage:'Nouveau patient',intro:'',consentement:'Le patient (ou son représentant) a été informé que ses documents seront lus par un service d’intelligence artificielle (Anthropic) et a donné son accord, conformément à la loi n° 2024/017.',systeme:IA_SYS,
  consigne:`Extrais l’identité du patient à partir de ces documents (CNI, acte de naissance, carnet de santé, carte d’assuré…). Réponds par un objet JSON avec seulement les clés trouvées :
