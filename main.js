@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain, safeStorage, net } = require('electron');
 const path = require('path');
 const { autoUpdater } = require('electron-updater');
 let win;
@@ -44,6 +44,71 @@ autoUpdater.on('update-downloaded', (info) => {
 });
 function verifier() { if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {}); }
 ipcMain.handle('tk-version', () => app.getVersion());
+/* ===== Assistant IA : lecture de documents par Claude (API Anthropic) =====
+   La clé API reste sur cet ordinateur, chiffrée par Windows (safeStorage) ; elle n'est jamais transmise à la page. */
+const fichierCle = () => path.join(app.getPath('userData'), 'ia-cle.bin');
+function lireCle() {
+  try {
+    const b = require('fs').readFileSync(fichierCle());
+    if (b.length && b[0] === 0x7b) { const o = JSON.parse(b.toString('utf8')); return o.clair || ''; } // repli si le chiffrement est indisponible
+    return safeStorage.decryptString(b);
+  } catch (e) { return ''; }
+}
+function ecrireCle(k) {
+  const fsx = require('fs');
+  fsx.mkdirSync(app.getPath('userData'), { recursive: true });
+  if (safeStorage.isEncryptionAvailable()) fsx.writeFileSync(fichierCle(), safeStorage.encryptString(k));
+  else fsx.writeFileSync(fichierCle(), JSON.stringify({ clair: k }), { mode: 0o600 });
+}
+function messageErreurIA(st, corps) {
+  let m = ''; try { const j = JSON.parse(corps); m = (j.error && j.error.message) || ''; } catch (e) { m = String(corps || '').slice(0, 200); }
+  if (st === 401) return 'Clé API refusée : vérifiez-la dans Système › Assistant IA (elle commence par « sk-ant- »).';
+  if (st === 403) return 'Accès refusé par Anthropic : ' + m;
+  if (st === 400 && /credit|billing|balance/i.test(m)) return 'Crédit insuffisant sur le compte Anthropic : ajoutez du crédit dans la Console (Billing).';
+  if (st === 400) return 'Demande refusée : ' + m;
+  if (st === 413) return 'Documents trop lourds : envoyez moins de pages ou des photos plus légères.';
+  if (st === 429) return 'Trop de demandes ou plafond de dépense atteint : patientez une minute, ou vérifiez la limite dans la Console Anthropic.';
+  if (st === 529 || st >= 500) return 'Le service Claude est momentanément surchargé : réessayez dans quelques minutes.';
+  return 'Erreur ' + st + (m ? ' : ' + m : '');
+}
+async function appelClaude(corps, delai) {
+  const cle = lireCle(); if (!cle) return { ok: false, erreur: 'Aucune clé API enregistrée sur cet ordinateur.' };
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), delai || 180000);
+  try {
+    const r = await net.fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': cle, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify(corps)
+    });
+    const txt = await r.text();
+    if (!r.ok) return { ok: false, erreur: messageErreurIA(r.status, txt) };
+    const j = JSON.parse(txt);
+    return { ok: true, texte: (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n'), usage: j.usage || {} };
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    if (/abort/i.test(m)) return { ok: false, erreur: 'La lecture a pris trop de temps : réessayez avec moins de documents.' };
+    return { ok: false, erreur: 'Connexion à Claude impossible : vérifiez internet. (' + m.slice(0, 120) + ')' };
+  } finally { clearTimeout(t); }
+}
+ipcMain.handle('tk-ia-etat', () => { const k = lireCle(); return { present: !!k, apercu: k ? k.slice(0, 10) + '…' + k.slice(-4) : '', chiffre: safeStorage.isEncryptionAvailable() }; });
+ipcMain.handle('tk-ia-definir', (e, k) => {
+  k = String(k || '').trim();
+  if (!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(k)) return { ok: false, erreur: 'Clé non valable : elle doit commencer par « sk-ant- » (copiez-la depuis la Console Anthropic).' };
+  try { ecrireCle(k); return { ok: true }; } catch (err) { return { ok: false, erreur: 'Enregistrement impossible : ' + err.message }; }
+});
+ipcMain.handle('tk-ia-effacer', () => { try { require('fs').unlinkSync(fichierCle()); } catch (e) {} return { ok: true }; });
+ipcMain.handle('tk-ia-tester', () => appelClaude({ model: 'claude-haiku-5-5', max_tokens: 5, messages: [{ role: 'user', content: 'Réponds seulement : OK' }] }, 30000));
+ipcMain.handle('tk-ia-lire', (e, o) => {
+  const MOD = ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5'];
+  const fichiers = Array.isArray(o && o.fichiers) ? o.fichiers.slice(0, 12) : [];
+  if (!fichiers.length) return { ok: false, erreur: 'Aucun document à lire.' };
+  const contenu = fichiers.map(f => f.type === 'application/pdf'
+    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: f.data } }
+    : { type: 'image', source: { type: 'base64', media_type: /^image\/(jpeg|png|webp|gif)$/.test(f.type) ? f.type : 'image/jpeg', data: f.data } });
+  contenu.push({ type: 'text', text: String(o.consigne || '') });
+  return appelClaude({ model: MOD.includes(o.modele) ? o.modele : MOD[0], max_tokens: 4096, system: String(o.systeme || ''), messages: [{ role: 'user', content: contenu }] });
+});
+
 /* ===== Archive PDF des documents (bulletins de paie…) dans Documents\TENKALA ===== */
 const fs = require('fs');
 const propre = t => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'document';
