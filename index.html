@@ -5676,7 +5676,31 @@ function majApercu() {
   $("apercuBulletin").innerHTML = feuilleBulletin(b);
   ajusterZoom($("apercuBulletin").parentElement, $("apercuBulletin"));
 }
-function imprimer(html, orientation) {
+/* Aperçu avant impression : les feuilles s'affichent telles qu'elles seront imprimées (zoom, Imprimer, Fermer) */
+function apercuAvantImpression(html, orientation) {
+  const anc = document.getElementById("apxP"); if (anc) anc.remove();
+  const W = orientation === "landscape" ? 297 : 210, PX = 96 / 25.4;
+  const o = document.createElement("div"); o.id = "apxP";
+  o.innerHTML = `<style>#apxP{position:fixed;inset:0;z-index:100000;background:#5f666d;display:flex;flex-direction:column;font-family:system-ui,sans-serif}
+  #apxP .b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#2f3439;color:#fff}#apxP .b b{margin-right:auto}
+  #apxP .b .btn{margin:0}#apxP .z{min-width:52px;text-align:center}#apxP .s{flex:1;overflow:auto;padding:22px 10px}
+  #apxP .p{transform-origin:top center;margin:0 auto;width:${W}mm}#apxP .feuille{margin:0 auto 18px}</style>
+  <div class="b"><b>👁 Aperçu avant impression — A4 ${orientation === "landscape" ? "paysage" : "portrait"}</b><span id="apxN"></span>
+  <button class="btn sec petit" id="apxM">−</button><span class="z" id="apxZ"></span><button class="btn sec petit" id="apxPl">+</button><button class="btn sec petit" id="apxA">Ajuster</button>
+  <button class="btn" id="apxI">🖨 Imprimer</button><button class="btn sec" id="apxF">✕ Fermer</button></div>
+  <div class="s"><div class="p" id="apxPg">${html}</div></div>`;
+  document.body.appendChild(o);
+  const pg = o.querySelector("#apxPg"), sc = o.querySelector(".s"), n = pg.querySelectorAll(".feuille").length || 1;
+  o.querySelector("#apxN").textContent = n + " page" + (n > 1 ? "s" : "");
+  let z = 1; const setZ = v => { z = Math.min(2, Math.max(.3, v)); pg.style.transform = `scale(${z})`; pg.style.marginBottom = `${(z - 1) * pg.offsetHeight}px`; o.querySelector("#apxZ").textContent = Math.round(z * 100) + " %"; };
+  const fit = () => setZ(Math.min(1, (sc.clientWidth - 30) / (W * PX))); fit();
+  const fermer = () => { o.remove(); document.removeEventListener("keydown", kd, true); }, kd = e => { if (e.key === "Escape") { e.stopPropagation(); fermer(); } };
+  document.addEventListener("keydown", kd, true);
+  o.querySelector("#apxM").onclick = () => setZ(z - .1); o.querySelector("#apxPl").onclick = () => setZ(z + .1); o.querySelector("#apxA").onclick = fit;
+  o.querySelector("#apxF").onclick = fermer; o.querySelector("#apxI").onclick = () => { fermer(); imprimer(html, orientation, true); };
+}
+function imprimer(html, orientation, direct) {
+  if (!direct) return apercuAvantImpression(html, orientation);
   if (EMB && parent.persStamp) html = parent.persStamp(html);
   $("stylePage").textContent = `@page{size:A4 ${orientation};margin:0}`;
   $("zoneImpression").innerHTML = html;
@@ -5689,7 +5713,7 @@ function imprimerBulletin() {
   const deja = D.bulletins.find(x => x.employe.id === b.employe.id && x.mois === b.mois);
   if (deja && !confirmer(`Un bulletin existe déjà pour ${nomComplet(b.employe)} en ${MOIS[pd(b.mois + "-01").m - 1]}. En émettre un autre ?`)) return;
   D.bulletins.push(b); sauver(); afficherHistorique();
-  imprimer(feuilleBulletin(b), "landscape");
+  imprimer(feuilleBulletin(b), "landscape", true);
 }
 function allerBulletin(id) { montrer("bulletin"); $("b_employe").value = id; chargerEmployeBulletin(); }
 
@@ -5759,7 +5783,7 @@ function majDoc(manuel) {
   $("apercuDoc").innerHTML = htmlDoc(e, type, $("d_date").value || aujourdhui(), $("d_libre").checked, $("d_emb").value, $("d_fin").value);
   ajusterZoom($("apercuDoc").parentElement, $("apercuDoc"));
 }
-function imprimerDoc() { const e = D.employes.find(x => x.id === $("d_employe").value); if (!e) return info("Choisissez un employé."); imprimer(htmlDoc(e, $("d_type").value, $("d_date").value || aujourdhui(), $("d_libre").checked, $("d_emb").value, $("d_fin").value), "portrait"); }
+function imprimerDoc() { const e = D.employes.find(x => x.id === $("d_employe").value); if (!e) return info("Choisissez un employé."); imprimer(htmlDoc(e, $("d_type").value, $("d_date").value || aujourdhui(), $("d_libre").checked, $("d_emb").value, $("d_fin").value), "portrait", true); }
 function datesVersDossier() { const e = D.employes.find(x => x.id === $("d_employe").value); if (!e) return info("Choisissez un employé."); e.embauche = $("d_emb").value; e.finContrat = $("d_fin").value; sauver(); info("Dates d'embauche et de fin de contrat enregistrées dans le dossier."); }
 function allerDoc(id) { const e = D.employes.find(x => x.id === id); montrer("documents"); $("d_employe").value = id; $("d_type").value = e.sortie ? "certificat" : "attestation"; docEmpPrec = null; majDoc(); }
 
@@ -6575,7 +6599,7 @@ function tabs(view,list){const cur=S.tab[view]||list[0][0];return[cur,`<div clas
 const searchBox=ph=>`<input class="search" data-search placeholder="${ph}" value="${esc(S.q)}">`;
 
 /* ============ Fenêtres ============ */
-function openModal(h){const m=$('#modal');m.innerHTML=`<div class="wbar"><span class="wi">${WIN_ICO}</span><span class="wt"></span>${winBtns('w',false)}</div><div class="wbody">${h}</div>`;m.querySelector('.wt').textContent=modalTitle();setMax(false);if(m.classList.contains('wfloat'))wDock(m,'modal');wGrips(m);$('#mbg').classList.add('show')}
+function openModal(h){const m=$('#modal');m.innerHTML=`<div class="wbar"><span class="wi">${WIN_ICO}</span><span class="wt"></span>${winBtns('w',false)}</div><div class="wbody">${h}</div>`;m.querySelector('.wt').textContent=modalTitle();setMax(false);if(m.classList.contains('wfloat'))wDock(m,'modal');wGrips(m);m.querySelectorAll('[data-a="printF"],[data-a="printA5"]').forEach(b=>{if(b.previousElementSibling&&b.previousElementSibling.dataset.a==='apercu')return;b.insertAdjacentHTML('beforebegin',`<button class="btn sec" data-a="apercu" data-id="${b.dataset.a==='printA5'?'A5':'A4'}" title="Voir les pages telles qu’elles seront imprimées">👁 Aperçu avant impression</button>`)});$('#mbg').classList.add('show')}
 function closeModal(){$('#mbg').classList.remove('show');const m=$('#modal');m.innerHTML='';setMax(false);if(m.classList.contains('wfloat'))wDock(m,'modal')}
 const err=m=>{$('#merr').textContent=m};
 const dlPatients=()=>`<datalist id="dlp">${db.patients.map(p=>`<option value="${esc(plabel(p))}" label="${esc([p.sexe,ageTxt(p)].filter(Boolean).join(' · '))}">`).join('')}</datalist>`;
@@ -6826,6 +6850,43 @@ A.newFacture=pid=>{
 A.payF=id=>{const f=db.factures.find(x=>x.id===id);const r=dueF(f);form(`Paiement — ${f.numero}`,[{k:'montant',l:`Montant (reste à payer : ${Math.round(r)})`,t:'number',def:r,req:1},{k:'date',l:'Date',t:'date',def:today(),req:1},{k:'mode',l:'Mode',t:'select',opt:['Espèces','Mobile Money','Assurance / prise en charge','Autre']}],{},o=>{if(!(o.montant>0))return 'Le montant doit être supérieur à 0.';if(o.montant>r+0.001)return 'Le montant dépasse le reste à payer.';f.paiements.push(o)})};
 A.annulF=id=>{const f=db.factures.find(x=>x.id===id);ask(`Annuler la facture ${f.numero} ? Les médicaments facturés seront remis en stock.`,()=>{f.annulee=true;db.mouvements=db.mouvements.filter(m=>m.factureId!==id)},'Annuler la facture')};
 A.printF=()=>imprimer('A4');
+/* ---- Aperçu avant impression : pages A4 / A5 simulées, zoom, puis impression ---- */
+A.apercu=fmt=>apercuImpression(fmt==='A5'?'A5':'A4');
+function apercuImpression(fmt){
+ const w=document.querySelector('#modal .wbody');if(!w)return;
+ let units=[...w.querySelectorAll('.bul,.doc')].filter(u=>!u.parentElement.closest('.bul,.doc'));
+ stampModal();const html=(units.length?units:[w]).map(u=>{const c=u.cloneNode(true);c.querySelectorAll('.noprint,.actions,.wbar').forEach(x=>x.remove());return '<div class="apx-u">'+c.outerHTML+'</div>'}).join('');unstamp();
+ const W=fmt==='A5'?148:210,H=fmt==='A5'?210:297,M=fmt==='A5'?7:14,PX=96/25.4,zone=(H-2*M)*PX;
+ document.getElementById('apx')?.remove();
+ const o=document.createElement('div');o.id='apx';o.className='noprint';
+ o.innerHTML=`<style>#apx{position:fixed;inset:0;z-index:100000;background:#5f666d;display:flex;flex-direction:column;font-family:system-ui,sans-serif}
+ #apx .apx-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#2f3439;color:#fff}
+ #apx .apx-bar b{margin-right:auto}#apx .apx-bar .btn{margin:0}#apx .apx-z{min-width:52px;text-align:center}
+ #apx .apx-scroll{flex:1;overflow:auto;padding:22px 10px}
+ #apx .apx-pages{transform-origin:top center;margin:0 auto;width:${W}mm}
+ #apx .apx-page{width:${W}mm;height:${H}mm;background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.45);margin:0 auto 18px;position:relative;overflow:hidden}
+ #apx .apx-vp{position:absolute;left:${M}mm;top:${M}mm;width:${W-2*M}mm;height:${H-2*M}mm;overflow:hidden}
+ #apx .apx-num{position:absolute;right:6mm;bottom:2.5mm;font:11px system-ui;color:#999}
+ #apx .apx-src{position:absolute;left:-9999px;top:0;width:${W-2*M}mm}
+ #apx .doc,#apx .bul{box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important;background:none!important;margin:0}
+ #apx .apx-u+.apx-u{break-before:page}</style>
+ <div class="apx-bar"><b>👁 Aperçu avant impression — ${fmt} portrait</b><span id="apxN"></span>
+ <button class="btn sec" id="apxM">−</button><span class="apx-z" id="apxZ"></span><button class="btn sec" id="apxP">+</button><button class="btn sec" id="apxA">Ajuster</button>
+ <button class="btn" id="apxI">🖨 Imprimer</button><button class="btn sec" id="apxF">✕ Fermer</button></div>
+ <div class="apx-scroll"><div class="apx-pages" id="apxPg"></div></div><div class="apx-src" id="apxS">${html}</div>`;
+ document.body.appendChild(o);
+ const src=o.querySelector('#apxS'),pg=o.querySelector('#apxPg');
+ /* chaque document commence sur une nouvelle page, puis est découpé selon la hauteur imprimable */
+ const pages=[];[...src.children].forEach(u=>{const h=Math.max(1,u.scrollHeight),n=Math.max(1,Math.ceil((h-2)/zone));for(let i=0;i<n;i++)pages.push([u,i])});
+ pg.innerHTML=pages.map(([u,i],k)=>`<div class="apx-page"><div class="apx-vp"><div style="transform:translateY(-${i*zone}px)">${u.innerHTML}</div></div><div class="apx-num">Page ${k+1} / ${pages.length}</div></div>`).join('');
+ src.remove();o.querySelector('#apxN').textContent=pages.length+' page'+(pages.length>1?'s':'');
+ let z=1;const sc=o.querySelector('.apx-scroll'),setZ=v=>{z=Math.min(2,Math.max(.3,v));pg.style.transform=`scale(${z})`;pg.style.marginBottom=`${(z-1)*pg.offsetHeight}px`;o.querySelector('#apxZ').textContent=Math.round(z*100)+' %'};
+ const fit=()=>setZ(Math.min(1,(sc.clientWidth-30)/(W*PX)));fit();
+ const fermer=()=>{o.remove();document.removeEventListener('keydown',kd,true)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();fermer()}};
+ document.addEventListener('keydown',kd,true);
+ o.querySelector('#apxM').onclick=()=>setZ(z-.1);o.querySelector('#apxP').onclick=()=>setZ(z+.1);o.querySelector('#apxA').onclick=fit;
+ o.querySelector('#apxF').onclick=fermer;o.querySelector('#apxI').onclick=()=>{fermer();imprimer(fmt)};
+}
 A.voirF=id=>{
  const f=db.factures.find(x=>x.id===id),p=P(f.patientId),st=db.settings,t=totF(f),pp=payF(f);
  openModal(`<div class="doc">${docHeader(`<b>Facture ${f.numero}</b><br>Date : ${fmtD(f.date)}<br>${statutF(f)}`)}
