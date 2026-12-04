@@ -4994,6 +4994,8 @@ nav{position:sticky;top:0;z-index:5}
     <h2>3. Éléments de paie – type 2</h2>
     <div class="grille">
       <label>Salaire de base (A)<input type="number" id="t2_base" min="0" oninput="majApercu()"></label>
+      <label>Ancienneté<select id="t2_anc" onchange="majApercu()"><option value="">Aucune</option><option value="3">Ancienneté 3 %</option><option value="5">Ancienneté 5 %</option><option value="8">Ancienneté 8 %</option><option value="10">Ancienneté 10 %</option><option value="15">Ancienneté 15 %</option></select></label>
+      <label>Montant de l'ancienneté (calculé)<input type="text" id="t2_ancMontant" readonly tabindex="-1" style="background:#eef2f1;font-weight:bold"></label>
       <label>Indemnités additionnelles<input type="number" id="t2_add" min="0" value="0" oninput="majApercu()"></label>
       <label>Indemnités de transport<input type="number" id="t2_transport" min="0" value="0" oninput="majApercu()"></label>
       <label>Allocation de logement<input type="number" id="t2_logement" min="0" value="0" oninput="majApercu()"></label>
@@ -5496,17 +5498,19 @@ function calculType1(gains, autres) {
   return {brut: Math.round(brut), retenues, totalRet, net: Math.round(brut) - totalRet, patronal, cnps, impots: irpp + cac + cfc + rav + tdl};
 }
 function calculType2(v) {
-  const A = num(v.base), ind = [["Indemnités additionnelles", num(v.add)], ["Indemnités de transport", num(v.transport)], ["Allocation de logement", num(v.logement)]];
-  const B = ind.reduce((s, x) => s + x[1], 0), C = A + B;
+  /* Prime d'ancienneté : pourcentage du salaire de base (A), comptée dans les indemnités (B), imposable et cotisable */
+  const A = num(v.base), ancTaux = num(v.anc), anc = ancTaux ? Math.round(A * ancTaux / 100) : 0, ancLib = ancTaux ? "Ancienneté " + ancTaux + " %" : "";
+  const ind = [["Indemnités additionnelles", num(v.add)], ["Indemnités de transport", num(v.transport)], ["Allocation de logement", num(v.logement)]];
+  const B = ind.reduce((s, x) => s + x[1], 0) + anc, C = A + B;
   let cotis = num(v.cotis), impots = num(v.impots);
   if (v.auto) {
-    const r = calculType1([{code: "BASE", montant: A, imposable: true, cotisable: true}, {montant: num(v.add), imposable: true, cotisable: true},
+    const r = calculType1([{code: "BASE", montant: A, imposable: true, cotisable: true}, {montant: anc, imposable: true, cotisable: true}, {montant: num(v.add), imposable: true, cotisable: true},
                            {montant: num(v.transport), imposable: false, cotisable: false}, {montant: num(v.logement), imposable: true, cotisable: true}], []);
     cotis = r.cnps; impots = r.impots;
   }
   const ret = [["Cotisations sociales salarié", cotis], ["Impôts", impots], ["Avance/prêt reçu", num(v.avance)], ["Mutuelle payée par l'employé", num(v.mutuelle)]];
   const Dd = ret.reduce((s, x) => s + x[1], 0);
-  return {A, ind, B, C, ret, D: Dd, E: C - Dd, cotis, impots};
+  return {A, anc, ancLib, ind, B, C, ret, D: Dd, E: C - Dd, cotis, impots};
 }
 
 /* ---------------- rendu des bulletins ---------------- */
@@ -5564,7 +5568,7 @@ function htmlT2(b, ex) {
       <div><span>Statut matrimonial</span><b>${esc(e.matrimonial)}</b></div>
     </div>
     <div class="rows">
-      ${R("Salaire de base", "A", F(r.A), "g")}<div class="esp"></div>
+      ${R("Salaire de base", "A", F(r.A), "g")}${r.anc ? R(esc(r.ancLib), "", fcfa(r.anc)) : '<div class="esp"></div>'}
       ${r.ind.map(x => R(x[0], "", fcfa(x[1]))).join("")}<div class="esp2"></div>
       ${R("Total indemnités supplémentaires", "B", F(r.B), "g")}<div class="esp2"></div>
       ${R("Salaire brut", "C = A + B", F(r.C), "g b")}
@@ -5640,6 +5644,8 @@ function chargerEmployeBulletin() {
   ligneGain({code: "BASE", libelle: "Salaire de base", base: e ? e.salaire : "", taux: p.j + " j", montant: p.m});
   if (e && $("b_mois").value) for (const g of primesGardes(e.id, $("b_mois").value)) ligneGain(g);
   $("t2_base").value = p.m;
+  const dern = e ? D.bulletins.filter(x => x.employe.id === e.id && x.t2).sort((a, c) => c.mois.localeCompare(a.mois))[0] : null;
+  $("t2_anc").value = dern && dern.t2.anc ? dern.t2.anc : "";
   majApercu();
 }
 function bulletinCourant() {
@@ -5655,7 +5661,7 @@ function bulletinCourant() {
     const n = D.bulletins.filter(x => x.mois === b.mois).length + 1;
     b.numero = `${b.mois}-${String(n).padStart(3, "0")}`;
   } else {
-    b.t2 = {base: $("t2_base").value, add: $("t2_add").value, transport: $("t2_transport").value, logement: $("t2_logement").value, cotis: $("t2_cotis").value,
+    b.t2 = {base: $("t2_base").value, anc: $("t2_anc").value, add: $("t2_add").value, transport: $("t2_transport").value, logement: $("t2_logement").value, cotis: $("t2_cotis").value,
             impots: $("t2_impots").value, avance: $("t2_avance").value, mutuelle: $("t2_mutuelle").value, auto: $("t2_auto").checked, logo: $("t2_logo").checked};
     b.res = calculType2(b.t2);
   }
@@ -5671,6 +5677,7 @@ function majApercu() {
   const b = bulletinCourant();
   if (!b) { $("apercuBulletin").innerHTML = '<p class="vide" style="color:#fff">Choisissez un employé et un mois.</p>'; $("resumePaie").innerHTML = ""; return; }
   if (b.type === 2 && auto) { $("t2_cotis").value = b.res.cotis; $("t2_impots").value = b.res.impots; }
+  if (b.type === 2) $("t2_ancMontant").value = b.res.anc ? fcfa(b.res.anc) + " FCFA" : "";
   const [brut, ret, net] = b.type === 1 ? [b.res.brut, b.res.totalRet, b.res.net] : [b.res.C, b.res.D, b.res.E];
   $("resumePaie").innerHTML = `<span>Brut : <b>${fcfa(brut)} F</b></span><span>Retenues : <b>${fcfa(ret)} F</b></span><span>Net à payer : <b>${fcfa(net)} F</b></span>`;
   $("apercuBulletin").innerHTML = feuilleBulletin(b);
