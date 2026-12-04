@@ -4435,7 +4435,7 @@ afficherPaillasses();afficherExamens();afficherFiche();majCompteurs();
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DÉÏ GRACIA – Gestion du centre</title>
+<title>Gestion du personnel</title>
 <style>
 :root{--vert:#1f6f4a;--vert-clair:#e6f2ec;--gris:#f4f5f6;--bord:#d6d9dc;--texte:#1d2125;}
 *{box-sizing:border-box}
@@ -4702,7 +4702,7 @@ nav{position:sticky;top:0;z-index:5}
 <body>
 <header>
   <img id="logoEntete" alt="">
-  <div><h1 id="titreCentre">DÉÏ GRACIA</h1><small>Gestion du centre : personnel, paie, congés, gardes, expression des besoins</small></div>
+  <div><h1 id="titreCentre">Personnel</h1><small>Gestion du centre : personnel, paie, congés, gardes, expression des besoins</small></div>
 </header>
 <nav>
   <div class="pm"><button class="pmh" type="button">Dossiers du personnel ▾</button><div class="pmd">
@@ -4978,6 +4978,21 @@ nav{position:sticky;top:0;z-index:5}
       <label><input type="radio" name="b_type" value="2" checked onchange="changerType()"><span><b>Type 2 – simplifié</b>Modèle du centre : salaire de base (A), indemnités (B), brut (C), retenues (D), net (E).</span></label>
     </div>
   </div>
+  <div class="carte" id="carteStructure">
+    <h2>Structure (en-tête du bulletin)</h2>
+    <p class="note" id="s_info">Ces informations apparaissent en haut du bulletin.</p>
+    <div class="grille" id="s_grille">
+      <label>Nom de la structure *<input id="s_nom" placeholder="ex. Centre de Santé …" oninput="majStructureApercu()"></label>
+      <label>Devise (facultatif)<input id="s_devise" placeholder="ex. Votre santé nous oblige" oninput="majStructureApercu()"></label>
+      <label>Localisation (village / quartier)<input id="s_localisation" oninput="majStructureApercu()"></label>
+      <label>Aire de santé<input id="s_aire" oninput="majStructureApercu()"></label>
+      <label>District de santé<input id="s_district" oninput="majStructureApercu()"></label>
+      <label>N° d'autorisation<input id="s_autorisation" oninput="majStructureApercu()"></label>
+      <label>Lieu de signature (« Fait à … »)<input id="s_lieuSignature" oninput="majStructureApercu()"></label>
+      <label>Logo<input type="file" accept="image/*" onchange="chargerImage(this,'logo')"></label>
+    </div>
+    <div class="actions"><img id="s_logoApercu" style="height:50px;display:none" alt=""><button class="btn" onclick="enregistrerStructure()">Enregistrer la structure</button><button class="btn sec petit" onclick="$('s_grille').style.display=$('s_grille').style.display?'':'none'">Afficher / masquer</button></div>
+  </div>
   <div class="carte" id="saisieT1" style="display:none">
     <h2>3. Éléments de paie – type 1</h2>
     <h3>Gains</h3>
@@ -5159,7 +5174,7 @@ function nomLignes(n){n=String(n||'').trim().toLocaleUpperCase('fr-FR');const m=
 const NOM_FONT='"Engravers MT","Engravers","Copperplate Gothic Bold","Copperplate Gothic","Copperplate","Felix Titling","Perpetua Titling MT","Times New Roman",serif';
 function nomR(t){const c=nomR.c||(nomR.c=document.createElement('canvas').getContext('2d'));c.font='100px '+NOM_FONT;return Math.max(.1,c.measureText(t).width/100)}
 function nomHTML(n){const l=nomLignes(n),e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));return l.map((x,i)=>{const big=i===l.length-1,pt=big?36:20;return `<span class="${big?'nl2':'nl1'}" style="font-size:min(${pt}pt,calc(98cqw / ${nomR(x).toFixed(3)}))">${e(x)}</span>`}).join('<br>')+(deviseCentre()?`<br><span class="nl3">${e(deviseCentre())}</span>`:'')}
-function deviseCentre(){let s=null;try{s=typeof db!=='undefined'&&db.settings?db.settings:(window.parent&&window.parent!==window&&window.parent.db?window.parent.db.settings:null)}catch(er){}const v=s&&s.leitmotiv!=null?s.leitmotiv:'Votre santé nous oblige';return String(v||'').trim()}
+function deviseCentre(){try{if(typeof D!=='undefined'&&D&&D.centre&&D.centre.devise!=null)return String(D.centre.devise).trim()}catch(e){}let s=null;try{s=typeof db!=='undefined'&&db.settings?db.settings:(window.parent&&window.parent!==window&&window.parent.db?window.parent.db.settings:null)}catch(er){}const v=s&&s.leitmotiv!=null?s.leitmotiv:(/d[eé][iï]\s*gracia/i.test((s&&s.nom)||(typeof D!=='undefined'&&D&&D.centre&&D.centre.nom)||'')?'Votre santé nous oblige':'');return String(v||'').trim()}
 
 /* ===== Listes standard et saisie semi-automatique ===== */
 const CM_DEP={'Adamaoua':['Djérem','Faro-et-Déo','Mayo-Banyo','Mbéré','Vina'],'Centre':['Haute-Sanaga','Lekié','Mbam-et-Inoubou','Mbam-et-Kim','Méfou-et-Afamba','Méfou-et-Akono','Mfoundi','Nyong-et-Kéllé','Nyong-et-Mfoumou','Nyong-et-So’o'],'Est':['Boumba-et-Ngoko','Haut-Nyong','Kadey','Lom-et-Djérem'],'Extrême-Nord':['Diamaré','Logone-et-Chari','Mayo-Danay','Mayo-Kani','Mayo-Sava','Mayo-Tsanaga'],'Littoral':['Moungo','Nkam','Sanaga-Maritime','Wouri'],'Nord':['Bénoué','Faro','Mayo-Louti','Mayo-Rey'],'Nord-Ouest':['Boyo','Bui','Donga-Mantung','Menchum','Mezam','Momo','Ngo-Ketunjia'],'Ouest':['Bamboutos','Haut-Nkam','Hauts-Plateaux','Koung-Khi','Menoua','Mifi','Ndé','Noun'],'Sud':['Dja-et-Lobo','Mvila','Océan','Vallée-du-Ntem'],'Sud-Ouest':['Fako','Koupé-Manengouba','Lebialem','Manyu','Meme','Ndian']};
@@ -5355,19 +5370,28 @@ const TAUX_DEFAUT = {
   tdl: [[62000, 0], [75000, 250], [100000, 500], [125000, 750], [150000, 1000], [200000, 1250], [250000, 1500],
         [300000, 2000], [500000, 2250], [null, 2500]]
 };
+/* Par défaut, le logiciel ne porte le nom d'aucune structure : on renseigne la sienne (Paie › Structure, ou Paramètres) */
 const CENTRE_DEFAUT = {
-  nom: "Centre de Santé DÉÏ GRACIA", localisation: "Nkozoa", aire: "Ebang", district: "Soa",
-  lieuSignature: "Nkozoa", autorisation: "", contribuable: "", cnpsEmployeur: "",
-  tel: "695.70.30.49 / 651.42.43.95", bp: "5280 Yaoundé", email: "censadeigracia22@gmail.com",
-  directeur: "NKENLIFACK Florent Tasso’ Ndombou", titre: "directeur", dirSexe: "M",
-  logo: null, filigrane: null, avecFiligrane: true
+  nom: "", localisation: "", aire: "", district: "",
+  lieuSignature: "", autorisation: "", contribuable: "", cnpsEmployeur: "",
+  tel: "", bp: "", email: "",
+  directeur: "", titre: "directeur", dirSexe: "M",
+  logo: null, filigrane: null, avecFiligrane: false
 };
+/* Données déjà enregistrées au nom de DÉÏ GRACIA : on complète ce qui manque, pour qu'aucun bulletin ne change d'aspect */
+const CENTRE_DG = {
+  nom: "Centre de Santé DÉÏ GRACIA", localisation: "Nkozoa", aire: "Ebang", district: "Soa",
+  lieuSignature: "Nkozoa", tel: "695.70.30.49 / 651.42.43.95", bp: "5280 Yaoundé", email: "censadeigracia22@gmail.com",
+  directeur: "NKENLIFACK Florent Tasso’ Ndombou", titre: "directeur", dirSexe: "M", avecFiligrane: true
+};
+const estDGc = n => /d[eé][iï]\s*gracia/i.test(String(n || ""));
 
 let D = { centre: {...CENTRE_DEFAUT}, taux: JSON.parse(JSON.stringify(TAUX_DEFAUT)), employes: [], bulletins: [], candidats: [], conges: [], planning: {}, besoins: [] };
 let stockageOK = true;
 function charger() {
   try { const s = localStorage.getItem(CLE); if (s) { const o = JSON.parse(s);
-    D = { centre: {...CENTRE_DEFAUT, ...o.centre}, taux: {...JSON.parse(JSON.stringify(TAUX_DEFAUT)), ...o.taux},
+    const oc = o.centre || {}, base = estDGc(oc.nom) ? {...CENTRE_DEFAUT, ...CENTRE_DG} : CENTRE_DEFAUT;
+    D = { centre: {...base, ...Object.fromEntries(Object.entries(oc).filter(([k, v]) => v !== "" && v != null || !(k in CENTRE_DG)))}, taux: {...JSON.parse(JSON.stringify(TAUX_DEFAUT)), ...o.taux},
           employes: o.employes || [], bulletins: o.bulletins || [], candidats: o.candidats || [], conges: o.conges || [], planning: o.planning || {}, besoins: o.besoins || [] }; } }
   catch (e) { stockageOK = false; }
 }
@@ -5528,8 +5552,10 @@ function adresseLignes(c) {
   return [l1, l2];
 }
 function deAire(a) { return /^[aeiouyéèêh]/i.test(a) ? "d’" + a : "de " + a; }
-function logo() { return D.centre.logo || LOGO_DEFAUT; }
-function fil() { return D.centre.filigrane || FIL_DEFAUT; }
+const IMG_VIDE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+function logo() { return D.centre.logo || (estDGc(D.centre.nom) ? LOGO_DEFAUT : IMG_VIDE); }
+function aLogo() { return logo() !== IMG_VIDE; }
+function fil() { return D.centre.filigrane || (estDGc(D.centre.nom) ? FIL_DEFAUT : IMG_VIDE); }
 function filigraneHTML(l, t, w) { return D.centre.avecFiligrane ? `<img class="filigrane" src="${fil()}" style="left:${l}mm;top:${t}mm;width:${w}mm">` : ""; }
 
 function htmlT1(b, ex) {
@@ -5564,7 +5590,7 @@ function htmlT2(b, ex) {
   const R = (lib, lettre, val, cls = "", w = "w1") => `<div class="r ${cls} ${w}"><div class="l"><span>${lib}</span><em>${lettre}</em></div><div class="v">${val}</div></div>`;
   const F = v => fcfa(v) + " FCFA";
   return `<div class="demi"><div class="exemplaire">${ex}</div><div class="t2">
-    <div class="entete2"><img src="${logo()}" alt=""><div class="txt"><div class="nom nomx">${nomHTML(c.nom)}</div><div class="adr">${esc(loc)}${c.autorisation ? "<br>Autorisation n° " + esc(c.autorisation) : ""}</div></div></div>
+    <div class="entete2">${aLogo() ? `<img src="${logo()}" alt="">` : ""}<div class="txt"><div class="nom nomx">${c.nom ? nomHTML(c.nom) : '<span style="color:#b00;font:italic 11pt Arial">Nom de la structure à renseigner</span>'}</div><div class="adr">${esc(loc)}${c.autorisation ? "<br>Autorisation n° " + esc(c.autorisation) : ""}</div></div></div>
     <div class="trait"></div>
     <h1>BULLETIN DE PAIE</h1>
     <div class="ident">
@@ -5598,6 +5624,21 @@ function feuilleBulletin(b) {
 
 /* ---------------- écran bulletin ---------------- */
 function typeChoisi() { return Number(document.querySelector("input[name=b_type]:checked").value); }
+/* ---------------- structure (en-tête du bulletin) ---------------- */
+const CHAMPS_S = ["nom", "localisation", "aire", "district", "autorisation", "lieuSignature"];
+function deviseStructure() { if (D.centre.devise != null) return D.centre.devise; try { const st = EMB && parent.db ? parent.db.settings : null; if (st && st.leitmotiv != null) return st.leitmotiv; } catch (e) {} return estDGc(D.centre.nom) ? "Votre santé nous oblige" : ""; }
+function afficherStructure() {
+  CHAMPS_S.forEach(k => $("s_" + k).value = D.centre[k] || ""); $("s_devise").value = deviseStructure();
+  $("s_logoApercu").src = logo(); $("s_logoApercu").style.display = aLogo() ? "" : "none";
+  const vide = !D.centre.nom; $("s_grille").style.display = vide ? "" : "none";
+  $("s_info").innerHTML = vide ? "<b>⚠ Renseignez d'abord votre structure</b> : nom, localisation, logo… Elle apparaîtra en haut du bulletin et sur les autres documents du logiciel." : "Structure : <b>" + esc(D.centre.nom) + "</b>. Cliquez sur « Afficher / masquer » pour la modifier.";
+}
+function majStructureApercu() { CHAMPS_S.forEach(k => D.centre[k] = $("s_" + k).value.trim()); D.centre.devise = $("s_devise").value.trim(); majApercu(); }
+function enregistrerStructure() {
+  majStructureApercu(); if (!D.centre.nom) return info("Indiquez le nom de la structure.");
+  sauver(); try { if (EMB && parent.persCentreMaj) parent.persCentreMaj({...D.centre}); } catch (e) {}
+  afficherParametres(); majApercu(); info("Structure enregistrée.");
+}
 function changerType() { const t = typeChoisi(); $("saisieT1").style.display = t === 1 ? "" : "none"; $("saisieT2").style.display = t === 2 ? "" : "none"; majApercu(); }
 function ligneGain(g = {}) {
   const tr = document.createElement("tr"); if (g.code) tr.dataset.code = g.code;
@@ -5843,7 +5884,8 @@ function afficherParametres() {
   CHAMPS_K.forEach(k => $("k_" + k).value = D.taux[k]); $("k_samediOuvrable").checked = !!D.taux.samediOuvrable; $("k_feries").value = D.taux.feries || "";
   $("t_irppBareme").value = gTxt(D.taux.irppBareme); $("t_rav").value = gTxt(D.taux.rav); $("t_tdl").value = gTxt(D.taux.tdl);
   $("p_logoApercu").src = logo(); $("p_filApercu").src = fil(); $("logoEntete").src = logo();
-  $("titreCentre").textContent = D.centre.nom;
+  $("titreCentre").textContent = D.centre.nom || "Personnel";
+  if ($("s_nom")) afficherStructure();
 }
 function enregistrerParametres() {
   CHAMPS_C.forEach(k => D.centre[k] = $("p_" + k).value.trim()); D.centre.dirSexe = $("p_dirSexe").value; D.centre.avecFiligrane = $("p_avecFiligrane").checked;
@@ -5853,7 +5895,8 @@ function enregistrerParametres() {
     const g = txtG($(id).value); if (!g.length || g[g.length - 1][0] !== null) return info("Chaque barème doit se terminer par une ligne « * = … ».");
     D.taux[k] = g;
   }
-  sauver(); afficherParametres(); info("Paramètres enregistrés.");
+  sauver(); try { if (EMB && parent.persCentreMaj) parent.persCentreMaj({...D.centre, devise: undefined}); } catch (e) {}
+  afficherParametres(); info("Paramètres enregistrés.");
 }
 function reinitTaux() { D.taux = JSON.parse(JSON.stringify(TAUX_DEFAUT)); sauver(); afficherParametres(); info("Taux par défaut rétablis."); }
 function chargerImage(inp, cle) {
@@ -5863,7 +5906,8 @@ function chargerImage(inp, cle) {
       const max = cle === "logo" ? 300 : 600, s = Math.min(1, max / Math.max(img.width, img.height));
       const cv = document.createElement("canvas"); cv.width = img.width * s; cv.height = img.height * s;
       const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
-      D.centre[cle] = cv.toDataURL("image/jpeg", .85); sauver(); afficherParametres(); info("Image enregistrée.");
+      D.centre[cle] = cv.toDataURL("image/jpeg", .85); sauver(); if (cle === "logo") try { if (EMB && parent.persCentreMaj) parent.persCentreMaj({logo: D.centre.logo}); } catch (e) {}
+      afficherParametres(); majApercu(); info("Image enregistrée.");
     }; img.src = r.result;
   }; r.readAsDataURL(f);
 }
@@ -6538,7 +6582,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 function seed(){
  return {
-  settings:{nom:'Centre de santé DÉÏ GRACIA',adresse:'',tel:'',devise:'FCFA',ville:'',responsable:'',qualite:'Directeur',extra:'',rh:JSON.parse(JSON.stringify(RH_DEF)),paie:JSON.parse(JSON.stringify(PAIE_DEF)),logo:{mode:'logo',position:'gauche',taille:'moyen',afficher:true,reserver:true,data:'',bandeau:''}},
+  settings:{nom:'',adresse:'',tel:'',devise:'FCFA',ville:'',responsable:'',qualite:'Directeur',extra:'',rh:JSON.parse(JSON.stringify(RH_DEF)),paie:JSON.parse(JSON.stringify(PAIE_DEF)),logo:{mode:'logo',position:'gauche',taille:'moyen',afficher:true,reserver:true,data:'',bandeau:''}},
   seq:{patient:0,facture:0,employe:0},
   employes:[],contrats:[],conges:[],offres:[],candidats:[],bulletins:[],rubriques:rubSeed(),gen:{},users:[],journal:[],maladies:malSeed(),docModeles:docSeed(),docsGen:[],docSeq:{},
   patients:[],consultations:[],labo:[],mouvements:[],admissions:[],factures:[],
@@ -7280,7 +7324,7 @@ function nomLignes(n){n=String(n||'').trim().toLocaleUpperCase('fr-FR');const m=
 const NOM_FONT='"Engravers MT","Engravers","Copperplate Gothic Bold","Copperplate Gothic","Copperplate","Felix Titling","Perpetua Titling MT","Times New Roman",serif';
 function nomR(t){const c=nomR.c||(nomR.c=document.createElement('canvas').getContext('2d'));c.font='100px '+NOM_FONT;return Math.max(.1,c.measureText(t).width/100)}
 function nomHTML(n){const l=nomLignes(n),e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));return l.map((x,i)=>{const big=i===l.length-1,pt=big?36:20;return `<span class="${big?'nl2':'nl1'}" style="font-size:min(${pt}pt,calc(98cqw / ${nomR(x).toFixed(3)}))">${e(x)}</span>`}).join('<br>')+(deviseCentre()?`<br><span class="nl3">${e(deviseCentre())}</span>`:'')}
-function deviseCentre(){let s=null;try{s=typeof db!=='undefined'&&db.settings?db.settings:(window.parent&&window.parent!==window&&window.parent.db?window.parent.db.settings:null)}catch(er){}const v=s&&s.leitmotiv!=null?s.leitmotiv:'Votre santé nous oblige';return String(v||'').trim()}
+function deviseCentre(){let s=null;try{s=typeof db!=='undefined'&&db.settings?db.settings:(window.parent&&window.parent!==window&&window.parent.db?window.parent.db.settings:null)}catch(er){}const v=s&&s.leitmotiv!=null?s.leitmotiv:(s&&/d[eé][iï]\s*gracia/i.test(s.nom||'')?'Votre santé nous oblige':'');return String(v||'').trim()}
 
 function logoBox(){
  const L=db.settings.logo||{},h={petit:42,moyen:62,grand:88}[L.taille||'moyen'];
@@ -8714,7 +8758,7 @@ VIEWS.docs=['Documents de gestion',vDocs];
 /* ============ Module Personnel (fichier « Gestion du personnel DÉÏ GRACIA » intégré) ============ */
 const CLE_P='deigracia_personnel_v1';
 let PERS_TPL=null;
-function persTemplate(){if(!PERS_TPL){const n=document.getElementById('tplPersonnel');PERS_TPL=n?n.textContent.replace(/<\\\/script/g,'</script'):'<p>Module indisponible</p>'}return isGenerique()?PERS_TPL.replace(/const LOGO_DEFAUT = "data:image\/[^"]+"/,'const LOGO_DEFAUT = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7"').replace(/const FIL_DEFAUT  = "data:image\/[^"]+"/,'const FIL_DEFAUT  = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7"').replace(/(\n\s*nom: )"Centre de Santé DÉÏ GRACIA", localisation: "Nkozoa", aire: "Ebang", district: "Soa",/,'$1"", localisation: "", aire: "", district: "",').replace('lieuSignature: "Nkozoa",','lieuSignature: "",').replace('tel: "695.70.30.49 / 651.42.43.95", bp: "5280 Yaoundé", email: "censadeigracia22@gmail.com",','tel: "", bp: "", email: "",').replace('<title>DÉÏ GRACIA – Gestion du centre</title>','<title>Gestion du personnel</title>').replace('<h1 id="titreCentre">DÉÏ GRACIA</h1>','<h1 id="titreCentre">Personnel</h1>'):PERS_TPL}
+function persTemplate(){if(!PERS_TPL){const n=document.getElementById('tplPersonnel');PERS_TPL=n?n.textContent.replace(/<\\\/script/g,'</script'):'<p>Module indisponible</p>'}return isGenerique()?PERS_TPL.replace(/const LOGO_DEFAUT = "data:image\/[^"]+"/,'const LOGO_DEFAUT = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7"').replace(/const FIL_DEFAUT  = "data:image\/[^"]+"/,'const FIL_DEFAUT  = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7"').replace(/(\n\s*nom: )"Centre de Santé DÉÏ GRACIA", localisation: "Nkozoa", aire: "Ebang", district: "Soa",/,'$1"", localisation: "", aire: "", district: "",').replace('lieuSignature: "Nkozoa",','lieuSignature: "",').replace('tel: "695.70.30.49 / 651.42.43.95", bp: "5280 Yaoundé", email: "censadeigracia22@gmail.com",','tel: "", bp: "", email: "",').replace('<title>Gestion du personnel</title>','<title>Gestion du personnel</title>').replace('<h1 id="titreCentre">Personnel</h1>','<h1 id="titreCentre">Personnel</h1>'):PERS_TPL}
 function persLoad(){try{const s=localStorage.getItem(CLE_P);return s?JSON.parse(s):null}catch(e){return null}}
 function persSave(P){try{localStorage.setItem(CLE_P,JSON.stringify(P))}catch(e){storageOK=false}}
 const persVide=()=>({employes:[],bulletins:[],candidats:[],conges:[],planning:{},besoins:[]});
@@ -8741,12 +8785,12 @@ function migrerVersPers(){
 /* Le centre : reprise unique des coordonnées du module Personnel, puis l'application fait foi */
 function importerCentre(P){
  db.centreImporte=true;if(isGenerique())return;const s=db.settings;if(s.logo&&s.logo.data||s.ville||s.responsable)return;
- const tpl=persTemplate(),m=tpl.match(/const LOGO_DEFAUT = "(data:image\/[^"]+)"/),C={nom:'Centre de Santé DÉÏ GRACIA',localisation:'Nkozoa',aire:'Ebang',district:'Soa',lieuSignature:'Nkozoa',tel:'695.70.30.49 / 651.42.43.95',bp:'5280 Yaoundé',email:'censadeigracia22@gmail.com',directeur:'NKENLIFACK Florent Tasso’ Ndombou',titre:'directeur',...((P&&P.centre)||{})};
+ const tpl=persTemplate(),m=tpl.match(/const LOGO_DEFAUT = "(data:image\/[^"]+)"/),C={titre:'directeur',...((P&&P.centre)||{})};if(!C.nom)return;
  const deA=a=>/^[aeiouyéèêh]/i.test(a)?'d’'+a:'de '+a;
  s.nom=C.nom||s.nom;s.adresse=[C.localisation,C.aire?'aire de santé '+deA(C.aire):'',C.district?'district de santé de '+C.district:''].filter(Boolean).join(', ');s.ville=C.lieuSignature||C.localisation||'';s.tel=C.tel||'';
  s.extra=[C.bp?'BP '+C.bp:'',C.email,C.autorisation?'Autorisation n° '+C.autorisation:'',C.contribuable?'N° contribuable '+C.contribuable:''].filter(Boolean).join(' – ');
  s.responsable=C.directeur||'';s.qualite=(C.titre||'directeur').replace(/^./,x=>x.toUpperCase());
- const lg=(P&&P.centre&&P.centre.logo)||(m&&m[1]);if(lg){s.logo=s.logo||{};s.logo.data=lg;s.logo.afficher=true}
+ const lg=(P&&P.centre&&P.centre.logo)||(/d[eé][iï]\s*gracia/i.test(C.nom)&&m&&m[1]);if(lg){s.logo=s.logo||{};s.logo.data=lg;s.logo.afficher=true}
 }
 /* Synchronisation : le module Personnel est la seule source pour les employés, contrats, congés et candidatures */
 function syncPers(){
@@ -8765,6 +8809,10 @@ function syncPers(){
  db.candidats=((P&&P.candidats)||[]).map(c=>({...c,_m:1,prenom:c.prenoms||''}));
 }
 window.persFiche=id=>{syncPers();A.ficheImp(id)};
+/* Structure renseignée dans le module Personnel (Paie › Structure ou Paramètres) : l'application suit */
+window.persCentreMaj=c=>{try{const s=db.settings;if(c.nom!=null)s.nom=c.nom;if(c.tel!=null)s.tel=c.tel;if(c.directeur!=null)s.responsable=c.directeur;if(c.devise!=null)s.leitmotiv=c.devise;
+ if(c.nom!=null)s.adresse=[c.localisation,c.aire?'aire de santé '+(/^[aeiouyéèêh]/i.test(c.aire)?'d’':'de ')+c.aire:'',c.district?'district de santé de '+c.district:''].filter(Boolean).join(', ');if(c.lieuSignature)s.ville=c.lieuSignature;
+ if(c.logo){s.logo=s.logo||{};s.logo.data=c.logo;s.logo.afficher=true}db.centreImporte=true;save()}catch(e){}};
 window.persCarte=id=>{syncPers();A.carteE(id)};
 const PERS_VUES={eff:'employes',rec:'recrutement',ctr:'echeances',cong:'conges',paie:'bulletin',regles:'parametres'};
 function vPersonnel(){S.listFn=null;setTimeout(mountPers,0);return `<div id="persHost" class="pers-host"><div class="empty">Chargement du module Personnel…</div></div>`}
